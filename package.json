@@ -1,6 +1,6 @@
 {
   "name": "comprehensive-pet-care-center",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Pawfect Care — Hệ thống Quản lý & Ứng dụng Trung tâm / Chuỗi Chăm sóc Thú cưng Toàn diện (Spa, Thú y, Pet Shop & Loyalty)",
   "workspaces": [

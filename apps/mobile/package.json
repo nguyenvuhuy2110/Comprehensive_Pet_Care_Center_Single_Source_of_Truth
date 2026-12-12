@@ -1,6 +1,6 @@
 {
   "name": "@pawfect/mobile",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@pawfect/shared": "0.1.0",
+    "@pawfect/shared": "1.0.0",
     "expo": "~52.0.25",
     "expo-haptics": "~14.0.1",
     "expo-linking": "~7.0.4",

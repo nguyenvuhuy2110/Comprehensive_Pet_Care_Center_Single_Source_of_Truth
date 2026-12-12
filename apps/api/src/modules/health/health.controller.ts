@@ -18,7 +18,7 @@ export class HealthController {
     return {
       status: 'ok',
       service: 'Pawfect Care API — Trung Tâm Chăm Sóc Thú Cưng Toàn Diện',
-      version: '0.1.0',
+      version: '1.0.0',
       timestamp: now.toISOString(),
       mascotMood: sleeping ? 'SLEEPING_COZY' : 'AWAKE_PLAYFUL',
       themeName: `Pawfect Pastel (${PAWFECT_THEME.colors.primaryPeachPaw})`,
