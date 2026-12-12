@@ -22,7 +22,7 @@ Comprehensive_Pet_Care_Center/
 ├── apps/
 │   ├── api/            # Backend API (v1.0.0): NestJS + Prisma (34 models) + PostgreSQL + Socket.IO + Swagger
 │   ├── admin/          # Web Quản trị & iPad Tác nghiệp (v1.0.0): Next.js 15 + Tailwind + Framer Motion
-│   └── mobile/         # Mobile App Khách hàng iOS/Android (v1.0.0): Expo SDK 52 + Expo Router + Reanimated 3
+│   └── mobile/         # Mobile App Khách hàng iOS/Android (v1.0.1): Expo SDK 58 + Expo Router + Reanimated 4
 ├── packages/
 │   └── shared/         # Domain Enums, DTOs, Zod Schemas, Business Engines & PAWFECT_THEME dùng chung
 ├── docs/
