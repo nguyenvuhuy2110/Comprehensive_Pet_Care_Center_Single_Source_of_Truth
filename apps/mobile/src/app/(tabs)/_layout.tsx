@@ -105,18 +105,19 @@ export default function MainTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="loyalty"
+        name="profile"
         options={{
-          title: 'Thành viên',
+          title: 'Hồ sơ',
           tabBarIcon: ({ focused }) => (
             <TabIconBadge
-              name="royal-crown"
+              name="pet-id-collar"
               focused={focused}
               accentHex={PAWFECT_THEME.colors.primaryPeachPaw}
             />
           ),
         }}
       />
+      <Tabs.Screen name="loyalty" options={{ href: null }} />
       <Tabs.Screen name="pets" options={{ href: null }} />
       <Tabs.Screen name="spa-tracker" options={{ href: null }} />
       <Tabs.Screen name="soundboard" options={{ href: null }} />
