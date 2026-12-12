@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PAWFECT_THEME, SPA_STAGE_TIMELINE } from '@pawfect/shared';
 import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
@@ -10,7 +10,14 @@ import { usePawfectMobile } from '@/context/PawfectAppContext';
 
 export default function CustomerHomeTab() {
   const router = useRouter();
-  const { user, pets, selectedPet, selectPet } = usePawfectMobile();
+  const {
+    user,
+    pets,
+    selectedPet,
+    selectPet,
+    unreadNotificationCount,
+    reviewableAppointments,
+  } = usePawfectMobile();
   const [activeSpaStep, setActiveSpaStep] = useState(1);
 
   const currentStage = SPA_STAGE_TIMELINE[activeSpaStep];
@@ -18,14 +25,24 @@ export default function CustomerHomeTab() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Thanh tài khoản & Xu thưởng Paw Coins */}
+        {/* Thanh tài khoản, Chuông Thông Báo & Xu thưởng Paw Coins */}
         <View style={styles.topUserBar}>
           <View>
             <Text style={styles.welcomeSmall}>Xin chào gia đình ấm áp,</Text>
             <Text style={styles.userName}>{user?.fullName || 'Khách hàng Pawfect'}</Text>
           </View>
-          <View style={styles.coinBadge}>
-            <Text style={styles.coinText}>🦴 {user?.pawCoins ?? 340} Xu</Text>
+          <View style={styles.topRightGroup}>
+            <Pressable
+              onPress={() => router.push('/(tabs)/notifications')}
+              style={styles.bellBadge}
+            >
+              <Text style={styles.bellText}>
+                🔔 {unreadNotificationCount > 0 ? unreadNotificationCount : ''}
+              </Text>
+            </Pressable>
+            <View style={styles.coinBadge}>
+              <Text style={styles.coinText}>🦴 {user?.pawCoins ?? 340} Xu</Text>
+            </View>
           </View>
         </View>
 
@@ -115,6 +132,27 @@ export default function CustomerHomeTab() {
             onPress={() => router.push('/(tabs)/spa-tracker')}
           />
         </ChubbyCard>
+
+        {/* Trung tâm Thông báo & Đánh giá Sao Chuyên viên / Bác sĩ */}
+        <ChubbyCard>
+          <View style={styles.rowBetween}>
+            <Text style={styles.sectionTitle}>🔔 Nhắc nhở &amp; Đánh giá Dịch vụ</Text>
+            <Text style={styles.qrBadge}>
+              {unreadNotificationCount} mới •{' '}
+              {reviewableAppointments.filter((r) => !r.existingReview).length} chờ chấm ⭐
+            </Text>
+          </View>
+          <Text style={styles.bodyText}>
+            Theo dõi giờ uống thuốc, lịch tiêm phòng, bát hạt sắp hết, hộp quà sinh nhật và chấm
+            sao Groomer / Bác sĩ nhận ngay +5 Paw Coins!
+          </Text>
+          <JellyPawButton
+            emoji="⭐"
+            label="Mở Trung Tâm Thông Báo & Đánh Giá Sao"
+            onPress={() => router.push('/(tabs)/notifications')}
+            style={{ marginTop: 10 }}
+          />
+        </ChubbyCard>
       </ScrollView>
     </SafeAreaView>
   );
@@ -143,6 +181,24 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '900',
     color: PAWFECT_THEME.colors.textCocoa,
+  },
+  topRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  bellBadge: {
+    backgroundColor: PAWFECT_THEME.colors.primaryPeachSoft,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: PAWFECT_THEME.radii.pill,
+    borderWidth: 1,
+    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
+  },
+  bellText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   coinBadge: {
     backgroundColor: PAWFECT_THEME.colors.accentButterSoft,
