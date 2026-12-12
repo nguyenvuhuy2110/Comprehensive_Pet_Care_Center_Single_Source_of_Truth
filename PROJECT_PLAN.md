@@ -324,15 +324,15 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/admin-analytics`
 * **Mục tiêu:** Cung cấp bức tranh vận hành toàn diện theo thời gian thực cho chủ trung tâm/chuỗi cửa hàng.
 
-#### Hạng mục công việc
-- [ ] **Backend (`apps/api`):**
+#### Hạng mục công việc (Đã hoàn thành `v0.7.0`)
+- [x] **Backend (`apps/api`):**
   - Module `Analytics`: Tổng hợp doanh thu theo ngày/tuần/tháng/chi nhánh, cơ cấu doanh thu 3 trụ cột (Spa vs Thú y vs Pet Shop), tỷ lệ lấp đầy khung giờ Spa, doanh thu thu trước từ gói Combo.
   - Thống kê hiệu suất & điểm đánh giá sao của từng Groomer và Bác sĩ (hỗ trợ tính KPI & hoa hồng minh bạch).
   - Danh sách khách hàng lâu chưa quay lại (Churn risk) và danh sách mặt hàng bán chạy / sắp hết kho.
-- [ ] **Web Quản trị (`apps/admin`):**
+- [x] **Web Quản trị (`apps/admin`):**
   - Trang **Executive Dashboard** với biểu đồ trực quan, bộ lọc so sánh giữa các cơ sở trong chuỗi, xuất báo cáo CSV/Excel.
   - Trang đánh giá nhân sự & phản hồi khách hàng sau dịch vụ.
-- [ ] **Mobile App (`apps/mobile`):**
+- [x] **Mobile App (`apps/mobile`):**
   - Hoàn thiện tính năng Đánh giá sao & nhận xét cho từng chuyên viên Spa / Bác sĩ sau khi hoàn tất dịch vụ.
   - Trung tâm Thông báo (Notification Center) gom gọn mọi nhắc nhở: tiến trình Spa, giờ uống thuốc, lịch tiêm, sắp hết hạt, ưu đãi sinh nhật.
 
@@ -388,4 +388,4 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 23 | Tích xu xương thưởng (Paw Coins) liên thông Spa - Thú y - Shop & Hộp quà sinh nhật (Birthday Box) | Đợt 6 | [x] |
 | 24 | **Huy hiệu "Dũng Sĩ Thú Cưng" & Tủ Phụ kiện trang trí Khung Avatar** (Nơ hồng, Dũng sĩ tiêm phòng, Vương miện) | Đợt 6 | [x] |
 | 25 | **"Album Hành Trình Lớn Khôn"** & Thiệp tổng kết **"1 Năm Của Boss" (Pet Wrapped)** | Đợt 6 | [x] |
-| 26 | Dashboard quản trị chuỗi đa chi nhánh, quản lý tồn kho & thống kê hiệu suất thợ/bác sĩ | Đợt 7 | [ ] |
+| 26 | Dashboard quản trị chuỗi đa chi nhánh, quản lý tồn kho & thống kê hiệu suất thợ/bác sĩ | Đợt 7 | [x] |

@@ -18,6 +18,7 @@ import {
   GrowthMilestoneItemDto,
   MedicalRecordCardDto,
   MembershipTier,
+  NotificationItemDto,
   OrderFulfillmentType,
   PetAgeGroup,
   PetAnnualWrappedDto,
@@ -26,7 +27,10 @@ import {
   PetSpecies,
   PreCheckFlag,
   ProductCategoryType,
+  resolveNotificationCategoryMeta,
+  ReviewableAppointmentDto,
   ServiceCategory,
+  ServiceReviewDto,
   ShopProductCardDto,
   SmartPantryBowlDto,
   SPA_STAGE_TIMELINE,
@@ -594,6 +598,17 @@ interface PawfectMobileContextValue {
   redeemCoinVoucher: (voucherCode: string, coinCost: number) => string;
   growthTimeline: GrowthMilestoneItemDto[];
   annualWrapped: PetAnnualWrappedDto;
+  notifications: NotificationItemDto[];
+  unreadNotificationCount: number;
+  markNotificationAsRead: (notificationId: string) => Promise<void>;
+  markAllNotificationsAsRead: () => Promise<void>;
+  reviewableAppointments: ReviewableAppointmentDto[];
+  submitServiceStarReview: (params: {
+    appointmentId: string;
+    rating: number;
+    comment: string;
+    quickTags: string[];
+  }) => Promise<{ message: string; bonusCoins: number }>;
   loginCustomer: (identifier: string, password: string) => Promise<void>;
   registerCustomer: (fullName: string, phone: string, password: string) => Promise<void>;
   logoutCustomer: () => void;
@@ -675,6 +690,101 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   });
   const [lastSlammedStampIdx, setLastSlammedStampIdx] = useState<number | null>(null);
   const [claimedBirthdayPets, setClaimedBirthdayPets] = useState<Record<string, boolean>>({});
+  const [notifications, setNotifications] = useState<NotificationItemDto[]>(() => {
+    const rawSeed = [
+      {
+        id: 'notif-spa-1',
+        title: '🫧 Bé Mochi đang ở Bước 4/5: Cắt tỉa tạo kiểu Teddy!',
+        body: 'Master Groomer Khánh Linh đang bo tròn tai gấu cho Mochi. Ba mẹ có thể gom thêm đồ ăn nhận tại quầy (-5%)!',
+        rawCategory: 'SPA_PROGRESS',
+        deepLink: '/(tabs)/spa-tracker',
+        isRead: false,
+        createdAt: new Date(Date.now() - 18 * 60_000).toISOString(),
+      },
+      {
+        id: 'notif-med-2',
+        title: '💊 Nhắc giờ uống thuốc tối (20:00) của bé Mochi',
+        body: 'Cữ sáng 08:05 Ba Gia Bảo đã cho uống rồi. Tối nay còn 1/2 viên bổ da Omega-3 sau bữa ăn nhé!',
+        rawCategory: 'MEDICATION',
+        deepLink: '/(tabs)/vet-care',
+        isRead: false,
+        createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      },
+      {
+        id: 'notif-pantry-3',
+        title: '🥣 Bát hạt của bé Lu chỉ còn khoảng 3 ngày!',
+        body: 'Hạt Royal Canin Indoor 27 sắp chạm đáy bát Smart Pantry. Chạm để đặt lại 1 chạm không lo đứt bữa.',
+        rawCategory: 'SMART_PANTRY',
+        deepLink: '/(tabs)/shop',
+        isRead: false,
+        createdAt: new Date(Date.now() - 7 * 3600_000).toISOString(),
+      },
+      {
+        id: 'notif-vac-4',
+        title: '💉 Lịch nhắc tẩy giun định kỳ 3 tháng cho Mochi & Lu',
+        body: 'Phác đồ sức khỏe trọn đời nhắc lịch tẩy giun Drontal vào tuần tới tại Pawfect Flagship Quận 1.',
+        rawCategory: 'VACCINE_REMINDER',
+        deepLink: '/(tabs)/vet-care',
+        isRead: true,
+        createdAt: new Date(Date.now() - 22 * 3600_000).toISOString(),
+      },
+      {
+        id: 'notif-bday-5',
+        title: '🎂 Hộp quà Birthday Pet Box tháng sinh nhật đang rung lắc!',
+        body: 'Mở nắp nhận ngay bánh kem ức gà tươi, mũ chóp sinh nhật và Voucher Spa -25% mừng tuổi mới.',
+        rawCategory: 'BIRTHDAY_PROMO',
+        deepLink: '/(tabs)/loyalty',
+        isRead: false,
+        createdAt: new Date(Date.now() - 30 * 3600_000).toISOString(),
+      },
+    ];
+    return rawSeed.map((item) => {
+      const meta = resolveNotificationCategoryMeta(item.rawCategory);
+      return {
+        ...item,
+        category: meta.category,
+        labelVi: meta.labelVi,
+        iconEmoji: meta.iconEmoji,
+        pastelBgHex: meta.pastelBgHex,
+        badgeTextHex: meta.badgeTextHex,
+      };
+    });
+  });
+
+  const [reviewableAppointments, setReviewableAppointments] = useState<ReviewableAppointmentDto[]>([
+    {
+      appointmentId: 'appt-spa-mochi-done',
+      scheduledAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      completedAt: new Date(Date.now() - 2 * 86_400_000 + 5400_000).toISOString(),
+      serviceName: 'Trọn Gói Tắm Dưỡng & Cắt Tỉa Tạo Kiểu Hàn Quốc',
+      serviceCategory: ServiceCategory.SPA_GROOMING,
+      branchName: 'Pawfect Flagship Quận 1',
+      petId: 'pet-mochi',
+      petName: 'Mochi',
+      petSpecies: PetSpecies.DOG,
+      staffProfileId: 'sp-linh',
+      staffName: 'Trần Khánh Linh',
+      staffRole: UserRole.GROOMER,
+      staffTitle: 'Master Groomer Chuẩn Asian Fusion',
+      existingReview: null,
+    },
+    {
+      appointmentId: 'appt-vet-lu-done',
+      scheduledAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+      completedAt: new Date(Date.now() - 5 * 86_400_000 + 2700_000).toISOString(),
+      serviceName: 'Khám Tổng Quát & Tiêm Phòng Vaccine Đa Giá',
+      serviceCategory: ServiceCategory.VET_VACCINE,
+      branchName: 'Pawfect Flagship Quận 1',
+      petId: 'pet-lu',
+      petName: 'Lu',
+      petSpecies: PetSpecies.CAT,
+      staffProfileId: 'sp-minh',
+      staffName: 'BS. Nguyễn Hoàng Minh',
+      staffRole: UserRole.VET,
+      staffTitle: 'Bác sĩ Trưởng khoa Nội & Da liễu',
+      existingReview: null,
+    },
+  ]);
 
   const vaccinationsList = [
     {
@@ -1264,6 +1374,146 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         : 'Cục Bông Thơm Phức & Dũng Sĩ Ngoan Nhất Tiệm 🏆',
   };
 
+  const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
+
+  const markNotificationAsRead = async (notificationId: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)),
+    );
+    if (accessToken) {
+      try {
+        await fetch(`${API_BASE}/analytics/notifications/${notificationId}/read`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+      } catch {
+        // Offline-friendly
+      }
+    }
+  };
+
+  const markAllNotificationsAsRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    if (accessToken) {
+      try {
+        await fetch(`${API_BASE}/analytics/notifications/read-all`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+      } catch {
+        // Offline-friendly
+      }
+    }
+  };
+
+  const submitServiceStarReview = async (params: {
+    appointmentId: string;
+    rating: number;
+    comment: string;
+    quickTags: string[];
+  }): Promise<{ message: string; bonusCoins: number }> => {
+    const target = reviewableAppointments.find((a) => a.appointmentId === params.appointmentId);
+    if (!target) {
+      throw new Error('Không tìm thấy lịch hẹn dịch vụ để đánh giá.');
+    }
+    if (target.existingReview) {
+      throw new Error('Mỗi lịch hẹn hoàn tất chỉ được gửi đánh giá 1 lần duy nhất.');
+    }
+
+    if (accessToken) {
+      try {
+        const res = await fetch(`${API_BASE}/analytics/reviews`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            appointmentId: params.appointmentId,
+            rating: params.rating,
+            comment: params.comment,
+            quickTags: params.quickTags,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            review: ServiceReviewDto;
+            bonusCoinsEarned: number;
+            newPawCoinsBalance: number;
+          };
+          setReviewableAppointments((prev) =>
+            prev.map((a) =>
+              a.appointmentId === params.appointmentId ? { ...a, existingReview: data.review } : a,
+            ),
+          );
+          setUser((u) => (u ? { ...u, pawCoins: data.newPawCoinsBalance } : u));
+          return {
+            message: `Cảm ơn bạn đã chấm ${params.rating}⭐ cho ${target.staffName}! Ví đã cộng +${data.bonusCoinsEarned} Paw Coins 🦴`,
+            bonusCoins: data.bonusCoinsEarned,
+          };
+        }
+      } catch {
+        // Fallback to local state update
+      }
+    }
+
+    const tagPrefix = params.quickTags.length > 0 ? `[${params.quickTags.join(' • ')}] ` : '';
+    const mergedComment = `${tagPrefix}${params.comment.trim()}`.trim() || null;
+    const bonusCoins = 5;
+    const createdReview: ServiceReviewDto = {
+      id: `rev-${Date.now()}`,
+      appointmentId: target.appointmentId,
+      serviceName: target.serviceName,
+      serviceCategory: target.serviceCategory,
+      petId: target.petId,
+      petName: target.petName,
+      petSpecies: target.petSpecies,
+      customerId: user?.id || 'cust-1',
+      customerName: user?.fullName || 'Ba Mẹ Bé',
+      staffProfileId: target.staffProfileId,
+      staffName: target.staffName,
+      staffRole: target.staffRole,
+      staffTitle: target.staffTitle,
+      branchId: 'br-q1',
+      branchName: target.branchName,
+      rating: params.rating,
+      comment: mergedComment,
+      photoUrls: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    setReviewableAppointments((prev) =>
+      prev.map((a) =>
+        a.appointmentId === params.appointmentId ? { ...a, existingReview: createdReview } : a,
+      ),
+    );
+    setUser((u) => (u ? { ...u, pawCoins: u.pawCoins + bonusCoins } : u));
+
+    const meta = resolveNotificationCategoryMeta('BIRTHDAY_PROMO');
+    setNotifications((prev) => [
+      {
+        id: `notif-rev-${Date.now()}`,
+        title: `🌟 Đã cộng +${bonusCoins} Paw Coins cảm ơn đánh giá ${params.rating}⭐!`,
+        body: `Nhận xét của gia đình cho ${target.staffName} (ca bé ${target.petName}) đã được ghi nhận vào bảng KPI minh bạch.`,
+        category: meta.category,
+        rawCategory: 'BIRTHDAY_PROMO',
+        labelVi: meta.labelVi,
+        iconEmoji: meta.iconEmoji,
+        pastelBgHex: meta.pastelBgHex,
+        badgeTextHex: meta.badgeTextHex,
+        deepLink: '/(tabs)/loyalty',
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+
+    return {
+      message: `Cảm ơn gia đình đã chấm ${params.rating}⭐ cho ${target.staffName}! Ví đã cộng +${bonusCoins} Paw Coins 🦴`,
+      bonusCoins,
+    };
+  };
+
   return (
     <PawfectMobileContext.Provider
       value={{
@@ -1298,6 +1548,12 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         redeemCoinVoucher,
         growthTimeline,
         annualWrapped,
+        notifications,
+        unreadNotificationCount,
+        markNotificationAsRead,
+        markAllNotificationsAsRead,
+        reviewableAppointments,
+        submitServiceStarReview,
         loginCustomer,
         registerCustomer,
         logoutCustomer,
