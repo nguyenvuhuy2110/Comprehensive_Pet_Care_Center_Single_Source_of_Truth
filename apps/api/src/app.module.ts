@@ -9,6 +9,7 @@ import { BranchesModule } from './modules/branches/branches.module';
 import { HealthModule } from './modules/health/health.module';
 import { PetsModule } from './modules/pets/pets.module';
 import { SpaModule } from './modules/spa/spa.module';
+import { VetModule } from './modules/vet/vet.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { SpaModule } from './modules/spa/spa.module';
     BranchesModule,
     PetsModule,
     SpaModule,
+    VetModule,
     HealthModule,
   ],
 })
