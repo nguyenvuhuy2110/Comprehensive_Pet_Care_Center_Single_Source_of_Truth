@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { MediaModule } from './common/media/media.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { SchedulerModule } from './common/scheduler/scheduler.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BranchesModule } from './modules/branches/branches.module';
 import { HealthModule } from './modules/health/health.module';
@@ -30,6 +31,7 @@ import { VetModule } from './modules/vet/vet.module';
     VetModule,
     ShopModule,
     LoyaltyModule,
+    AnalyticsModule,
     HealthModule,
   ],
 })
