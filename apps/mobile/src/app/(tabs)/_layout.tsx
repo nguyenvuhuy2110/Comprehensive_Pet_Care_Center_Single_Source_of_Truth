@@ -38,13 +38,6 @@ export default function MainTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="spa-tracker"
-        options={{
-          title: 'Live Spa',
-          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🫧</Text>,
-        }}
-      />
-      <Tabs.Screen
         name="vet-care"
         options={{
           title: 'Thú Y & SOS',
@@ -52,10 +45,23 @@ export default function MainTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="shop"
+        options={{
+          title: 'Cửa hàng',
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🥣</Text>,
+        }}
+      />
+      <Tabs.Screen
         name="pets"
         options={{
           title: 'Thú cưng ID',
           tabBarIcon: () => <Text style={{ fontSize: 19 }}>🪪</Text>,
+        }}
+      />
+      <Tabs.Screen
+        name="spa-tracker"
+        options={{
+          href: null,
         }}
       />
       <Tabs.Screen

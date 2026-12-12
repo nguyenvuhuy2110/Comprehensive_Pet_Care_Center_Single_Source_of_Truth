@@ -283,17 +283,17 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/smart-pet-shop`
 * **Mục tiêu:** Xây dựng hệ thống bán lẻ & quản lý kho mới hoàn toàn, đánh bại trải nghiệm mua hàng thông thường nhờ bộ lọc an toàn theo Pet ID, gợi ý mua kèm khi bé đang tắm và đếm ngược ngày hết hạt.
 
-#### Hạng mục công việc
-- [ ] **Backend (`apps/api`):**
+#### Hạng mục công việc (Đã hoàn thành `v0.5.0`)
+- [x] **Backend (`apps/api`):**
   - Module `Products & Inventory`: Quản lý danh mục Đồ ăn, Cát vệ sinh, Đồ chơi, Phụ kiện, Thuốc bổ; khai báo thành phần nguyên liệu (`ingredients`), đối tượng (`species`, `ageGroup`, `weightRange`) và định mức ăn `dailyGramPerKg`; quản lý xuất-nhập-tồn kho theo từng chi nhánh (`BranchInventory`).
   - Bộ lọc thông minh theo `petId`: Tự gắn cờ `SAFE_MATCH`, `VET_RECOMMENDED` (nếu nằm trong đơn bác sĩ chỉ định của bé), hoặc `ALLERGY_WARNING` (nếu thành phần trùng với `PetAllergy` của bé).
   - Module `Orders & Payment`: Đặt hàng *Giao tận nhà* hoặc *Nhận tại quầy*; sinh mã thanh toán **VietQR** động đúng số tiền & nội dung đơn hàng hoặc COD; bán hàng trực tiếp tại quầy (POS) cho lễ tân.
   - Cơ chế **Pick-up Cross-sell (Gom đơn khi đón bé Spa):** Khi bé đang ở trạng thái *Đang tắm/Đang sấy*, API tự đề xuất các món bé sắp hết hoặc hay mua kèm ưu đãi giảm 5% nếu chọn *"Gói sẵn ở quầy lễ tân lúc đón bé"*.
   - Thuật toán **Smart Pantry (Đếm ngược ngày hết hạt/cát):** Khi đơn hàng hoàn tất có bao hạt/túi cát, hệ thống tự tính `estimatedRunOutDate` theo cân nặng của bé (hoặc tổng các bé cùng loài trong nhà) để lên lịch nhắc trước 4 ngày.
-- [ ] **Web Quản trị (`apps/admin`):**
+- [x] **Web Quản trị (`apps/admin`):**
   - Quản lý Sản phẩm, Nhập/Xuất kho theo chi nhánh, cảnh báo mặt hàng chạm ngưỡng tồn tối thiểu.
   - Màn hình xử lý Đơn hàng Online & Bán hàng nhanh tại quầy (POS), đánh dấu riêng các đơn **"Khách nhận lúc đón bé Spa lúc HH:mm"** để lễ tân soạn sẵn.
-- [ ] **Mobile App (`apps/mobile`):**
+- [x] **Mobile App (`apps/mobile`):**
   - Tab **Cửa hàng**: Tự động cá nhân hóa kệ hàng theo bé đang chọn, hiển thị huy hiệu xanh *"An toàn / Bác sĩ khuyên dùng cho [Tên bé]"* và cảnh báo đỏ rõ ràng nếu bé bị dị ứng thành phần đó.
   - Banner thông minh trên màn hình Live Spa Tracker: *"Tiện tay mua thêm nhận ngay lúc đón bé (0đ ship + giảm 5%)"*.
   - Widget **Tủ đồ ăn của bé (Smart Pantry)**: Minh họa hoạt ảnh **đổ hạt đầy bát khi mới mua & vơi dần** theo ngày ước tính còn lại kèm nút *"Đặt lại 1 chạm"*.
@@ -380,9 +380,9 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 15 | **Trắc nghiệm 30 giây "Đọc Vị Triệu Chứng Lúc Nửa Đêm"** (Đèn Giao Thông Xanh / Vàng / Đỏ) | Đợt 4 | [x] |
 | 16 | Nút Cấp cứu SOS báo động tới phòng khám gần nhất + Cẩm nang sơ cứu 60 giây | Đợt 4 | [x] |
 | 17 | Nhật ký lưu chuồng hàng ngày (Pet Hotel Diary) + Mua thêm súp thưởng tại chuồng từ xa | Đợt 4 | [x] |
-| 18 | Bộ lọc sản phẩm An toàn / Cảnh báo đỏ dị ứng / Nhãn xanh Mint "Bác sĩ khuyên dùng" | Đợt 5 | [ ] |
-| 19 | Gợi ý "Tiện tay gom đơn nhận tại quầy" ngay trong lúc khách đang chờ bé tắm Spa | Đợt 5 | [ ] |
-| 20 | Smart Pantry — Minh họa bát ăn vơi dần & đếm ngược ngày sắp hết hạt/cát để nhắc đặt lại | Đợt 5 | [ ] |
+| 18 | Bộ lọc sản phẩm An toàn / Cảnh báo đỏ dị ứng / Nhãn xanh Mint "Bác sĩ khuyên dùng" | Đợt 5 | [x] |
+| 19 | Gợi ý "Tiện tay gom đơn nhận tại quầy" ngay trong lúc khách đang chờ bé tắm Spa | Đợt 5 | [x] |
+| 20 | Smart Pantry — Minh họa bát ăn vơi dần & đếm ngược ngày sắp hết hạt/cát để nhắc đặt lại | Đợt 5 | [x] |
 | 21 | Sổ tắm điện tử dạng **Thẻ Đóng Dấu Chân (Paw Stamp Card)** trừ lượt bằng mã QR | Đợt 6 | [ ] |
 | 22 | Giá linh hoạt giờ thấp điểm (Happy Hour) tự động kéo khách sang ngày thường | Đợt 6 | [ ] |
 | 23 | Tích xu xương thưởng (Paw Coins) liên thông Spa - Thú y - Shop & Hộp quà sinh nhật (Birthday Box) | Đợt 6 | [ ] |
