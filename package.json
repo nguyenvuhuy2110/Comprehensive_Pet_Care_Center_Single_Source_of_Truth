@@ -17,6 +17,7 @@
     "db:migrate": "npm run prisma:migrate --workspace=@pawfect/api",
     "db:seed": "npm run prisma:seed --workspace=@pawfect/api",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:shared && npm run test --workspace=@pawfect/api",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\""
   },

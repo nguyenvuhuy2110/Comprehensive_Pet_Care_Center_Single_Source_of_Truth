@@ -7,6 +7,7 @@
     "dev": "nest start --watch",
     "start:prod": "node dist/main",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test src/__tests__/business-flows.spec.ts",
     "prisma:validate": "prisma validate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

@@ -33,3 +33,6 @@ jobs:
 
       - name: Build shared package & Typecheck all workspaces
         run: npm run typecheck
+
+      - name: Run automated business flow & edge-case tests
+        run: npm test
