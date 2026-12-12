@@ -1,10 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { HealthCheckResponse, isMascotSleepingHour, PAWFECT_THEME } from '@pawfect/shared';
+import { Public } from '../../common/auth/auth.decorators';
 
 @ApiTags('System Health')
 @Controller('health')
 export class HealthController {
+  @Public()
   @Get()
   @ApiOperation({
     summary: 'Kiểm tra trạng thái hoạt động của Pawfect Care API & tâm trạng linh vật',
