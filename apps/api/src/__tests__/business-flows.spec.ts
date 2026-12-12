@@ -13,6 +13,8 @@ import {
   evaluateSymptomTriageScore,
   FIRST_AID_GUIDES_60S,
   isMascotSleepingHour,
+  isWebRouteAllowedForRole,
+  maskCustomerPhoneForRole,
   MembershipTier,
   OrderFulfillmentType,
   OrderStatus,
@@ -21,12 +23,17 @@ import {
   PetSafetyMatchStatus,
   PetSpecies,
   PreCheckFlag,
+  resolveHomePortalForRole,
   ServiceCategory,
   SPA_STAGE_TIMELINE,
   TriageTrafficLight,
   UserRole,
 } from '@pawfect/shared';
+import { AuthRateLimiterService } from '../common/auth/auth-rate-limiter.service';
+import { JwtTokenService } from '../common/auth/jwt-token.service';
 import { ReviewsNotificationsService } from '../modules/analytics/reviews-notifications.service';
+import { AuthService } from '../modules/auth/auth.service';
+import { CustomerProfileService } from '../modules/auth/customer-profile.service';
 import { PetsService } from '../modules/pets/pets.service';
 import { ShopOrdersService } from '../modules/shop/shop-orders.service';
 import { SpaOperationsService } from '../modules/spa/spa-operations.service';
@@ -582,13 +589,14 @@ describe('Pawfect Care v1.0.0 — Automated Business Flows & Operational Edge-Ca
       );
       assert.equal(customerView.internalNotes, undefined);
 
-      // 2) GROOMER MUST see internalNotes for safety before bathing
+      // 2) GROOMER MUST see internalNotes for safety before bathing, BUT customer phone MUST be masked (PII protection)
       const groomerView = await petsService.getPetById(
         { userId: 'staff-linh', phone: '0900000003', role: UserRole.GROOMER },
         'pet-mochi',
       );
       assert.equal(groomerView.internalNotes?.length, 1);
       assert.equal(groomerView.internalNotes?.[0].warningTag, 'SENSITIVE_DRYER');
+      assert.equal(groomerView.ownerPhone, '0912***678');
 
       // 3) Public Lost-Pet QR Tag scan & GPS location report alerts BOTH Mom & Dad
       const publicTag = await petsService.getPublicPetTag('pawtag-mochi-01');
@@ -642,6 +650,178 @@ describe('Pawfect Care v1.0.0 — Automated Business Flows & Operational Edge-Ca
       });
       assert.equal(csv.startsWith('\uFEFF'), true);
       assert.ok(csv.includes('BAO CAO QUAN TRI CHUOI PAWFECT CARE CENTER'));
+    });
+  });
+
+  // ==========================================================================
+  // 4. LUỒNG 4 (v1.2.0): GOOGLE OAUTH, PERSISTENT CUSTOMER PROFILE, 4-PORTAL RBAC & RATE LIMIT
+  // ==========================================================================
+  describe('Flow 4: Google OAuth Sign-In, Persistent Customer Profile/Addresses, 4-Portal Isolation & Brute-Force Guard', () => {
+    it('enforces strict 4-Portal Web Route Isolation Matrix & PII Phone Masking for Groomers', () => {
+      // Home portals are completely separated per role
+      assert.equal(resolveHomePortalForRole(UserRole.ADMIN), '/portal/admin');
+      assert.equal(resolveHomePortalForRole(UserRole.RECEPTIONIST), '/portal/reception');
+      assert.equal(resolveHomePortalForRole(UserRole.GROOMER), '/portal/groomer');
+      assert.equal(resolveHomePortalForRole(UserRole.VET), '/portal/vet');
+
+      // Groomer is STRICTLY BLOCKED from Executive Dashboard, Staff Payroll, POS, Inventory & Vet Clinic
+      assert.equal(isWebRouteAllowedForRole('/dashboard', UserRole.GROOMER), false);
+      assert.equal(isWebRouteAllowedForRole('/staff-kpi', UserRole.GROOMER), false);
+      assert.equal(isWebRouteAllowedForRole('/staff-accounts', UserRole.GROOMER), false);
+      assert.equal(isWebRouteAllowedForRole('/pos-shop', UserRole.GROOMER), false);
+      assert.equal(isWebRouteAllowedForRole('/vet-clinic', UserRole.GROOMER), false);
+      assert.equal(isWebRouteAllowedForRole('/spa-board', UserRole.GROOMER), true);
+
+      // Vet is BLOCKED from Executive Dashboard & POS; Receptionist is BLOCKED from Dashboard & Vet prescribing
+      assert.equal(isWebRouteAllowedForRole('/dashboard', UserRole.VET), false);
+      assert.equal(isWebRouteAllowedForRole('/vet-clinic', UserRole.VET), true);
+      assert.equal(isWebRouteAllowedForRole('/dashboard', UserRole.RECEPTIONIST), false);
+      assert.equal(isWebRouteAllowedForRole('/vet-clinic', UserRole.RECEPTIONIST), false);
+      assert.equal(isWebRouteAllowedForRole('/pos-shop', UserRole.RECEPTIONIST), true);
+
+      // PII Masking hides VIP customer phone numbers from Groomer while keeping visible for Receptionist/Admin
+      assert.equal(maskCustomerPhoneForRole('0912345678', UserRole.GROOMER), '0912***678');
+      assert.equal(maskCustomerPhoneForRole('0912345678', UserRole.RECEPTIONIST), '0912345678');
+    });
+
+    it('locks out brute-force password guessing after 5 consecutive failures (HTTP 429)', () => {
+      const limiter = new AuthRateLimiterService();
+      const targetKey = '203.0.113.9:admin@pawfectcare.vn';
+
+      for (let i = 0; i < 5; i++) {
+        limiter.assertNotLocked(targetKey);
+        limiter.recordFailure(targetKey);
+      }
+
+      assert.throws(() => limiter.assertNotLocked(targetKey), /tạm khóa chống dò mật khẩu/);
+      limiter.reset(targetKey);
+      assert.doesNotThrow(() => limiter.assertNotLocked(targetKey));
+    });
+
+    it('authenticates Google Sign-In (auto-linking existing email or provisioning new customer) & persists Customer Profile + Addresses', async () => {
+      let savedUser: Record<string, unknown> | null = null;
+      const savedAddresses: {
+        id: string;
+        label: string;
+        recipientName: string;
+        recipientPhone: string;
+        fullAddress: string;
+        wardDistrict: string | null;
+        city: string;
+        note: string | null;
+        isDefault: boolean;
+      }[] = [];
+
+      const mockConfig = {
+        get: (key: string, fallback: string) => (key === 'NODE_ENV' ? 'development' : fallback),
+      };
+
+      const mockPrisma = {
+        user: {
+          findFirst: async ({ where }: { where?: { id?: { not?: string } } }) => {
+            if (where?.id?.not && savedUser && savedUser.id === where.id.not) {
+              return null;
+            }
+            return savedUser;
+          },
+          create: async ({ data }: { data: Record<string, unknown> }) => {
+            savedUser = {
+              id: 'cust-google-1',
+              ...data,
+              membershipTier: MembershipTier.MEMBER,
+              defaultBranchId: null,
+              notifyMedication: true,
+              notifySmartPantry: true,
+              notifySpaRealtime: true,
+              birthDate: null,
+              createdAt: new Date(),
+              staffProfile: null,
+            };
+            return savedUser;
+          },
+          update: async ({ data }: { data: Record<string, unknown> }) => {
+            savedUser = { ...(savedUser || {}), ...data };
+            return savedUser;
+          },
+          findUnique: async () => ({
+            ...savedUser,
+            defaultBranch: { name: 'Pawfect Care Quận 1' },
+            savedAddresses,
+            _count: {
+              ownedPets: 1,
+              coOwnedPets: 0,
+              customerAppointments: 3,
+              orders: 2,
+              comboPasses: 1,
+            },
+          }),
+        },
+        customerAddress: {
+          count: async () => savedAddresses.length,
+          updateMany: async () => {
+            for (const a of savedAddresses) a.isDefault = false;
+          },
+          create: async ({ data }: { data: Record<string, unknown> }) => {
+            savedAddresses.push({
+              id: `addr-${savedAddresses.length + 1}`,
+              label: String(data.label),
+              recipientName: String(data.recipientName),
+              recipientPhone: String(data.recipientPhone),
+              fullAddress: String(data.fullAddress),
+              wardDistrict: (data.wardDistrict as string | null) ?? null,
+              city: String(data.city),
+              note: (data.note as string | null) ?? null,
+              isDefault: Boolean(data.isDefault),
+            });
+          },
+        },
+        $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(mockPrisma),
+      };
+
+      const jwtService = new JwtTokenService(mockConfig as never);
+      const authService = new AuthService(
+        mockPrisma as never,
+        jwtService,
+        new AuthRateLimiterService(),
+        mockConfig as never,
+      );
+      const profileService = new CustomerProfileService(mockPrisma as never);
+
+      // 1) Sign in with Google for the first time -> creates CUSTOMER with +30 welcome coins & needsPhoneOnboarding = true
+      const googleSession = await authService.signInWithGoogle({
+        devMockGoogleProfile: {
+          googleId: 'google-uid-998877',
+          email: 'khachmoi.google@gmail.com',
+          fullName: 'Lê Minh Anh',
+          avatarUrl: 'https://lh3.googleusercontent.com/a/default-user',
+        },
+      });
+      assert.equal(googleSession.user.email, 'khachmoi.google@gmail.com');
+      assert.equal(googleSession.user.googleLinked, true);
+      assert.equal(googleSession.user.needsPhoneOnboarding, true);
+      assert.equal(googleSession.user.pawCoins, 30);
+
+      // 2) Customer completes phone onboarding & saves favorite branch + delivery address
+      await profileService.updateMyProfile('cust-google-1', {
+        phone: '0938123456',
+        defaultBranchId: 'br-q1',
+      });
+      const addresses = await profileService.addSavedAddress('cust-google-1', {
+        label: 'Nhà riêng',
+        recipientName: 'Lê Minh Anh',
+        recipientPhone: '0938123456',
+        fullAddress: '88 Nguyễn Huệ, Quận 1',
+        city: 'TP. Hồ Chí Minh',
+        isDefault: true,
+      });
+
+      assert.equal(addresses.length, 1);
+      assert.equal(addresses[0].isDefault, true);
+
+      const fullProfile = await profileService.getMyFullProfile('cust-google-1');
+      assert.equal(fullProfile.phone, '0938123456');
+      assert.equal(fullProfile.needsPhoneOnboarding, false);
+      assert.equal(fullProfile.savedAddresses.length, 1);
     });
   });
 });

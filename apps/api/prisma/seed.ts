@@ -12,15 +12,17 @@ import {
   ServiceCategory,
   UserRole,
 } from '@prisma/client';
-import { createHash } from 'crypto';
+import { randomBytes, scryptSync } from 'crypto';
 
 const prisma = new PrismaClient();
 
 /**
- * Hash mật khẩu mẫu phục vụ seed (Đợt 2 Auth Module sẽ hỗ trợ bcrypt/argon2 đầy đủ)
+ * Mã hóa mật khẩu chuẩn scrypt kèm muối 16-byte ngẫu nhiên an toàn cho Production
  */
 function demoHash(plain: string): string {
-  return `demo_sha256$${createHash('sha256').update(plain).digest('hex')}`;
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(plain, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
 }
 
 async function main(): Promise<void> {
@@ -90,8 +92,15 @@ async function main(): Promise<void> {
       phone: '0900000002',
       email: 'letan@pawfectcare.vn',
       passwordHash: demoHash('Pawfect@123'),
-      fullName: 'Trần Khánh Linh (Lễ Tân)',
+      fullName: 'Trần Khánh Linh (Lễ Tân Quận 1)',
       role: UserRole.RECEPTIONIST,
+      staffProfile: {
+        create: {
+          branchId: branchQ1.id,
+          title: 'Trưởng quầy Lễ tân & Thu ngân POS',
+          specialties: ['Điều phối lịch hẹn', 'POS VietQR', 'Chăm sóc khách hàng VIP'],
+        },
+      },
     },
   });
 
@@ -150,6 +159,30 @@ async function main(): Promise<void> {
       role: UserRole.CUSTOMER,
       membershipTier: MembershipTier.GOLD,
       pawCoins: 340,
+      defaultBranchId: branchQ1.id,
+      savedAddresses: {
+        create: [
+          {
+            label: 'Nhà riêng',
+            recipientName: 'Phạm Thảo Vy',
+            recipientPhone: '0912345678',
+            fullAddress: 'Căn hộ B18-06, Vinhomes Golden River, Số 2 Tôn Đức Thắng',
+            wardDistrict: 'Phường Bến Nghé, Quận 1',
+            city: 'TP. Hồ Chí Minh',
+            note: 'Gửi sảnh lễ tân tòa Aqua 2 giúp mình nhé',
+            isDefault: true,
+          },
+          {
+            label: 'Công ty',
+            recipientName: 'Thảo Vy',
+            recipientPhone: '0912345678',
+            fullAddress: 'Tầng 12, Tòa nhà Saigon Centre, 65 Lê Lợi',
+            wardDistrict: 'Phường Bến Nghé, Quận 1',
+            city: 'TP. Hồ Chí Minh',
+            isDefault: false,
+          },
+        ],
+      },
     },
   });
 

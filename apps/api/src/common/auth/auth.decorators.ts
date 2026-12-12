@@ -8,6 +8,7 @@ export interface RequestUser {
   userId: string;
   phone: string;
   role: UserRole;
+  branchId?: string | null;
 }
 
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
