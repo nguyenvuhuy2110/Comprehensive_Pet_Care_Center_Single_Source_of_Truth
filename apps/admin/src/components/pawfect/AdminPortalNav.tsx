@@ -54,6 +54,8 @@ export function AdminPortalNav({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: '/', label: 'Tổng quan', emoji: '🏠' },
+    { href: '/dashboard', label: 'Dashboard Chuỗi', emoji: '📊' },
+    { href: '/staff-kpi', label: 'KPI & Đánh giá', emoji: '⭐' },
     { href: '/calendar', label: 'Lịch Lễ tân', emoji: '📅' },
     { href: '/spa-board', label: 'Kanban Spa', emoji: '🫧' },
     { href: '/vet-clinic', label: 'Phòng khám', emoji: '🩺' },
