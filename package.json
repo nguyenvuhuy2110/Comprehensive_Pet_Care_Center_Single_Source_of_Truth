@@ -1,0 +1,30 @@
+{
+  "name": "comprehensive-pet-care-center",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pawfect Care — Hệ thống Quản lý & Ứng dụng Trung tâm / Chuỗi Chăm sóc Thú cưng Toàn diện (Spa, Thú y, Pet Shop & Loyalty)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@pawfect/shared",
+    "dev:api": "npm run dev --workspace=@pawfect/api",
+    "dev:admin": "npm run dev --workspace=@pawfect/admin",
+    "dev:mobile": "npm run start --workspace=@pawfect/mobile",
+    "db:generate": "npm run prisma:generate --workspace=@pawfect/api",
+    "db:validate": "npm run prisma:validate --workspace=@pawfect/api",
+    "db:migrate": "npm run prisma:migrate --workspace=@pawfect/api",
+    "db:seed": "npm run prisma:seed --workspace=@pawfect/api",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\""
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}
