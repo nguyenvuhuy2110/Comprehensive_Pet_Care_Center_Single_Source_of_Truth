@@ -56,10 +56,11 @@ export function AdminPortalNav({ children }: { children: React.ReactNode }) {
     { href: '/', label: 'Tổng quan', emoji: '🏠' },
     { href: '/calendar', label: 'Lịch Lễ tân', emoji: '📅' },
     { href: '/spa-board', label: 'Kanban Spa', emoji: '🫧' },
-    { href: '/vet-clinic', label: 'Phòng khám & SOS', emoji: '🩺' },
-    { href: '/pet-hotel', label: 'Lưu chuồng Hotel', emoji: '🏡' },
-    { href: '/pets', label: 'Hồ sơ Pet ID', emoji: '🪪' },
-    { href: '/branches', label: 'Chi nhánh', emoji: '🏥' },
+    { href: '/vet-clinic', label: 'Phòng khám', emoji: '🩺' },
+    { href: '/pet-hotel', label: 'Pet Hotel', emoji: '🏡' },
+    { href: '/pos-shop', label: 'POS & Đơn hàng', emoji: '🛒' },
+    { href: '/inventory', label: 'Kho & Sản phẩm', emoji: '📦' },
+    { href: '/pets', label: 'Pet ID', emoji: '🪪' },
   ];
 
   const roleMeta = user ? ROLE_BADGE_META[user.role] : null;
