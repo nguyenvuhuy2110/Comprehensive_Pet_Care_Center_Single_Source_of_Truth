@@ -1,3 +1,8 @@
+// ============================================================================
+// PAWFECT CARE CENTER — COMPREHENSIVE PRISMA DATABASE SCHEMA (34 MODELS)
+// Covers all 8 Release Batches (v0.1.0 -> v1.0.0) without breaking migrations
+// ============================================================================
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -5,6 +10,1042 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// ENUMS
+// ----------------------------------------------------------------------------
+
+enum UserRole {
+  CUSTOMER
+  RECEPTIONIST
+  GROOMER
+  VET
+  ADMIN
+}
+
+enum MembershipTier {
+  MEMBER
+  SILVER
+  GOLD
+  DIAMOND
+}
+
+enum PetSpecies {
+  DOG
+  CAT
+  OTHER
+}
+
+enum PetGender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+enum CoatLength {
+  HAIRLESS
+  SHORT
+  MEDIUM
+  LONG
+  DOUBLE_COAT
+}
+
+enum PetAgeGroup {
+  PUPPY_KITTEN
+  ADULT
+  SENIOR
+  ALL_AGES
+}
+
+enum CoOwnerRole {
+  PRIMARY
+  FAMILY_MEMBER
+}
+
+enum AllergyCategory {
+  FOOD
+  MEDICATION
+  SHAMPOO_TOPICAL
+  ENVIRONMENT
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+}
+
+enum ServiceCategory {
+  SPA_BATH
+  SPA_GROOMING
+  SPA_ADDON
+  VET_CONSULT
+  VET_VACCINE
+  VET_SURGERY
+  PET_HOTEL
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  READY_FOR_PICKUP
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum SpaStage {
+  CHECKED_IN
+  BATHING
+  DRYING_BRUSHING
+  STYLING_TRIMMING
+  READY_SPARKLE
+}
+
+enum PreCheckFlag {
+  NORMAL_HEALTHY
+  MATTED_FUR
+  OLD_SCRATCH
+  FLEAS_TICKS
+  EAR_INFECTION_SUSPECTED
+  SKIN_FUNGUS_SUSPECTED
+  ANXIOUS_TEMPERAMENT
+}
+
+enum SosAlertStatus {
+  INCOMING
+  ACKNOWLEDGED
+  ADMITTED
+  RESOLVED
+  CANCELLED
+}
+
+enum CareReminderType {
+  VACCINATION
+  DEWORMING
+  FLEA_TICK_SPOT
+  VET_FOLLOW_UP
+  SENIOR_BLOODWORK
+  SMART_PANTRY_REFILL
+  BIRTHDAY_GIFT
+}
+
+enum ProductCategoryType {
+  DRY_FOOD
+  WET_FOOD_PATE
+  TREATS_SNACKS
+  CAT_LITTER
+  TOYS
+  SHAMPOO_CARE
+  VET_PRESCRIPTION_DIET
+  ACCESSORIES
+}
+
+enum OrderFulfillmentType {
+  HOME_DELIVERY
+  BRANCH_PICKUP
+  SPA_PICKUP_BUNDLE
+  IN_STORE_POS
+  BOARDING_CAGE_TREAT
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PACKED_AT_COUNTER
+  SHIPPING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  COD
+  VIETQR
+  COMBO_PASS
+  PAW_COINS
+  CASH_POS
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum PawCoinTxType {
+  EARN_SPA
+  EARN_VET
+  EARN_SHOP
+  EARN_SOCIAL_SHARE
+  EARN_ONTIME_VACCINE
+  REDEEM_VOUCHER
+  REDEEM_AVATAR_ITEM
+  ADMIN_ADJUST
+}
+
+// ----------------------------------------------------------------------------
+// GROUP 1: BRANCHES, USERS & STAFF SCHEDULES
+// ----------------------------------------------------------------------------
+
+model Branch {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String
+  phone             String
+  email             String?
+  address           String
+  city              String   @default("TP. Hồ Chí Minh")
+  latitude          Float?
+  longitude         Float?
+  openTime          String   @default("08:30")
+  closeTime         String   @default("20:30")
+  lunchStartTime    String?  @default("12:00")
+  lunchEndTime      String?  @default("13:00")
+  maxBathTubs       Int      @default(4)
+  maxGroomingTables Int      @default(4)
+  maxVetRooms       Int      @default(2)
+  maxHotelCages     Int      @default(12)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  staffProfiles  StaffProfile[]
+  appointments   Appointment[]
+  inventories    BranchInventory[]
+  orders         Order[]
+  sosAlerts      SosAlert[]
+  happyHourRules HappyHourRule[]
+}
+
+model User {
+  id               String         @id @default(cuid())
+  phone            String         @unique
+  email            String?        @unique
+  passwordHash     String
+  fullName         String
+  avatarUrl        String?
+  role             UserRole       @default(CUSTOMER)
+  membershipTier   MembershipTier @default(MEMBER)
+  pawCoins         Int            @default(0)
+  isActive         Boolean        @default(true)
+  refreshTokenHash String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  staffProfile          StaffProfile?
+  ownedPets             Pet[]                 @relation("PrimaryPetOwner")
+  coOwnedPets           PetCoOwner[]
+  customerAppointments  Appointment[]         @relation("CustomerAppointments")
+  assignedAppointments  Appointment[]         @relation("StaffAssignedAppointments")
+  orders                Order[]
+  comboPasses           CustomerComboPass[]
+  pawCoinTransactions   PawCoinTransaction[]
+  medicationDosesLogged MedicationDoseLog[]
+  internalNotesCreated  PetInternalNote[]
+  medicalRecordsAsVet   MedicalRecord[]       @relation("VetMedicalRecords")
+  reviewsWritten        Review[]
+  notifications         Notification[]
+  pushTokens            DevicePushToken[]
+  auditLogs             AuditLog[]
+  sosAlerts             SosAlert[]
+}
+
+model StaffProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  branchId    String
+  title       String
+  specialties String[]
+  bio         String?
+  ratingAvg   Float    @default(5.0)
+  ratingCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch          Branch          @relation(fields: [branchId], references: [id])
+  schedules       StaffSchedule[]
+  leaves          StaffLeave[]
+  reviewsReceived Review[]
+}
+
+model StaffSchedule {
+  id             String  @id @default(cuid())
+  staffProfileId String
+  dayOfWeek      Int // 0 = Chủ Nhật .. 6 = Thứ Bảy
+  startTime      String  @default("08:30")
+  endTime        String  @default("18:00")
+  isOff          Boolean @default(false)
+
+  staffProfile StaffProfile @relation(fields: [staffProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([staffProfileId, dayOfWeek])
+}
+
+model StaffLeave {
+  id             String   @id @default(cuid())
+  staffProfileId String
+  startDate      DateTime
+  endDate        DateTime
+  reason         String?
+  isApproved     Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  staffProfile StaffProfile @relation(fields: [staffProfileId], references: [id], onDelete: Cascade)
+}
+
+// ----------------------------------------------------------------------------
+// GROUP 2: PET ID, FAMILY CO-PARENTING ("BA MẸ CÙNG CHĂM") & BADGES
+// ----------------------------------------------------------------------------
+
+model Pet {
+  id                   String     @id @default(cuid())
+  ownerId              String
+  name                 String
+  species              PetSpecies
+  breed                String
+  gender               PetGender  @default(UNKNOWN)
+  birthDate            DateTime?
+  weightKg             Float
+  coatLength           CoatLength @default(SHORT)
+  isNeutered           Boolean    @default(false)
+  avatarUrl            String?
+  equippedFrameCode    String?
+  personalityTags      String[]
+  qrTagCode            String     @unique
+  emergencyContactNote String?
+  isActive             Boolean    @default(true)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  owner               User                  @relation("PrimaryPetOwner", fields: [ownerId], references: [id])
+  coOwners            PetCoOwner[]
+  weightLogs          PetWeightLog[]
+  allergies           PetAllergy[]
+  groomingFormula     PetGroomingFormula?
+  internalNotes       PetInternalNote[]
+  achievements        PetAchievementBadge[]
+  appointments        Appointment[]
+  medicalRecords      MedicalRecord[]
+  vaccinations        VaccinationRecord[]
+  careReminders       CareReminder[]
+  smartPantryTrackers SmartPantryTracker[]
+  sosAlerts           SosAlert[]
+  birthdayOffers      BirthdayBoxOffer[]
+  ordersForPet        Order[]
+  comboPasses         CustomerComboPass[]
+
+  @@index([ownerId])
+}
+
+model PetCoOwner {
+  id            String      @id @default(cuid())
+  petId         String
+  userId        String?
+  relationLabel String      @default("Người thân") // VD: "Ba", "Mẹ", "Chị Hai"
+  role          CoOwnerRole @default(FAMILY_MEMBER)
+  inviteCode    String      @unique
+  acceptedAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  pet  Pet   @relation(fields: [petId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([petId])
+  @@index([userId])
+}
+
+model PetWeightLog {
+  id         String   @id @default(cuid())
+  petId      String
+  weightKg   Float
+  recordedAt DateTime @default(now())
+  note       String?
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, recordedAt])
+}
+
+model PetAllergy {
+  id           String          @id @default(cuid())
+  petId        String
+  category     AllergyCategory
+  allergenName String // VD: "Thịt gà", "Hải sản", "Penicillin"
+  severity     AllergySeverity @default(MODERATE)
+  reactionNote String?
+  createdAt    DateTime        @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId])
+}
+
+model PetGroomingFormula {
+  id                 String   @id @default(cuid())
+  petId              String   @unique
+  preferredStyleId   String?
+  backBladeMm        String? // VD: "Lưỡi 6mm thuận chiều lông"
+  bellyBladeMm       String? // VD: "Vệ sinh gọn vùng bụng 3mm"
+  legsScissorNote    String? // VD: "Cắt kéo tay form ống chuông tròn"
+  faceTailNote       String? // VD: "Mặt Teddy tròn, để chỏm tai dài"
+  preferredScent     String? // VD: "Phấn em bé / Đào sữa"
+  updatedByStaffName String?
+  updatedAt          DateTime @updatedAt
+
+  pet            Pet            @relation(fields: [petId], references: [id], onDelete: Cascade)
+  preferredStyle GroomingStyle? @relation(fields: [preferredStyleId], references: [id])
+}
+
+model PetInternalNote {
+  id         String   @id @default(cuid())
+  petId      String
+  authorId   String
+  warningTag String // VD: "Sợ máy sấy to", "Dễ đớp khi cắt móng sau"
+  content    String
+  isPinned   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  pet    Pet  @relation(fields: [petId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([petId])
+}
+
+model AvatarBadgeCatalog {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  description     String
+  iconEmoji       String
+  frameAssetUrl   String?
+  coinCost        Int      @default(0)
+  unlockCondition String
+  createdAt       DateTime @default(now())
+
+  unlockedByPets PetAchievementBadge[]
+}
+
+model PetAchievementBadge {
+  id         String   @id @default(cuid())
+  petId      String
+  badgeId    String
+  unlockedAt DateTime @default(now())
+
+  pet   Pet                @relation(fields: [petId], references: [id], onDelete: Cascade)
+  badge AvatarBadgeCatalog @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([petId, badgeId])
+}
+
+// ----------------------------------------------------------------------------
+// GROUP 3: SPA, GROOMING, LOOKBOOK, REPORT CARD & PET HOTEL
+// ----------------------------------------------------------------------------
+
+model ServiceCatalog {
+  id              String          @id @default(cuid())
+  code            String          @unique
+  name            String
+  category        ServiceCategory
+  description     String?
+  basePriceVnd    Int
+  baseDurationMin Int
+  iconEmoji       String          @default("🛁")
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  priceTiers    ServicePriceTier[]
+  appointments  Appointment[]
+  comboPackages ComboPackage[]
+}
+
+model ServicePriceTier {
+  id          String      @id @default(cuid())
+  serviceId   String
+  species     PetSpecies
+  minWeightKg Float
+  maxWeightKg Float
+  coatLength  CoatLength?
+  priceVnd    Int
+  durationMin Int
+
+  service ServiceCatalog @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, species])
+}
+
+model GroomingStyle {
+  id                  String     @id @default(cuid())
+  code                String     @unique
+  name                String
+  species             PetSpecies
+  recommendedBreeds   String[]
+  imageUrl            String
+  bladeFormulaSummary String
+  description         String?
+  isActive            Boolean    @default(true)
+
+  petFormulas  PetGroomingFormula[]
+  appointments Appointment[]
+}
+
+model HappyHourRule {
+  id                  String            @id @default(cuid())
+  branchId            String?
+  name                String
+  daysOfWeek          Int[] // VD: [2, 3, 4] -> Thứ 3, Thứ 4, Thứ 5
+  startTime           String // VD: "09:00"
+  endTime             String // VD: "14:00"
+  discountPercent     Int // VD: 15
+  appliesToCategories ServiceCategory[]
+  isActive            Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+
+  branch Branch? @relation(fields: [branchId], references: [id])
+}
+
+model Appointment {
+  id                   String            @id @default(cuid())
+  bookingCode          String            @unique
+  branchId             String
+  customerId           String
+  petId                String
+  serviceId            String
+  assignedStaffUserId  String?
+  groomingStyleId      String?
+  comboPassId          String?
+  scheduledAt          DateTime
+  estimatedEndAt       DateTime
+  estimatedDurationMin Int
+  status               AppointmentStatus @default(PENDING)
+  currentSpaStage      SpaStage?
+  originalPriceVnd     Int
+  happyHourDiscountVnd Int               @default(0)
+  finalPriceVnd        Int
+  customerNote         String?
+  cancelReason         String?
+  checkedInAt          DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  customer            User                 @relation("CustomerAppointments", fields: [customerId], references: [id])
+  pet                 Pet                  @relation(fields: [petId], references: [id])
+  service             ServiceCatalog       @relation(fields: [serviceId], references: [id])
+  assignedStaff       User?                @relation("StaffAssignedAppointments", fields: [assignedStaffUserId], references: [id])
+  groomingStyle       GroomingStyle?       @relation(fields: [groomingStyleId], references: [id])
+  comboPass           CustomerComboPass?   @relation(fields: [comboPassId], references: [id])
+  preCheck            SpaPreCheck?
+  trackingSteps       SpaTrackingStep[]
+  spaReportCard       SpaReportCard?
+  boardingDiaries     BoardingDiary[]
+  medicalRecord       MedicalRecord?
+  bundledOrders       Order[]
+  comboUsageLog       ComboUsageLog?
+  review              Review?
+  paymentTransactions PaymentTransaction[]
+
+  @@index([branchId, scheduledAt])
+  @@index([customerId])
+  @@index([petId])
+}
+
+model SpaPreCheck {
+  id                  String         @id @default(cuid())
+  appointmentId       String         @unique
+  flags               PreCheckFlag[]
+  photoUrls           String[]
+  staffNote           String?
+  referToVet          Boolean        @default(false)
+  customerConfirmedAt DateTime?
+  createdAt           DateTime       @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model SpaTrackingStep {
+  id             String   @id @default(cuid())
+  appointmentId  String
+  stage          SpaStage
+  note           String?
+  beforeImageUrl String?
+  afterImageUrl  String?
+  completedAt    DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, stage])
+}
+
+model SpaReportCard {
+  id                   String    @id @default(cuid())
+  appointmentId        String    @unique
+  bathCooperationStars Int       @default(5)
+  dryerBraveryStars    Int       @default(5)
+  scentUsed            String    @default("Phấn em bé thơm dịu")
+  groomerSweetNote     String
+  roseStampUnlocked    Boolean   @default(true)
+  sharedAt             DateTime?
+  createdAt            DateTime  @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model BoardingDiary {
+  id             String   @id @default(cuid())
+  appointmentId  String
+  diaryDate      DateTime @default(now())
+  mediaUrl       String
+  appetiteStatus String // VD: "Ăn sạch bát cực ngon miệng"
+  pottyStatus    String // VD: "Đi vệ sinh khuôn đẹp, bình thường"
+  moodStatus     String // VD: "Quấn người, chơi bóng rất vui"
+  staffCaption   String?
+  createdAt      DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+// ----------------------------------------------------------------------------
+// GROUP 4: VET CARE, FAMILY-SYNCED PRESCRIPTIONS, 30S TRIAGE & EMERGENCY SOS
+// ----------------------------------------------------------------------------
+
+model MedicalRecord {
+  id               String    @id @default(cuid())
+  appointmentId    String?   @unique
+  petId            String
+  vetUserId        String
+  visitDate        DateTime  @default(now())
+  weightAtVisitKg  Float?
+  temperatureC     Float?
+  symptoms         String
+  diagnosis        String
+  treatmentNotes   String?
+  attachmentUrls   String[]
+  nextFollowUpDate DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id])
+  pet           Pet            @relation(fields: [petId], references: [id])
+  vet           User           @relation("VetMedicalRecords", fields: [vetUserId], references: [id])
+  prescription  Prescription?
+  followUpCheck FollowUpCheck?
+
+  @@index([petId, visitDate])
+}
+
+model Prescription {
+  id                    String   @id @default(cuid())
+  medicalRecordId       String   @unique
+  generalAdvice         String?
+  recommendedProductIds String[]
+  createdAt             DateTime @default(now())
+
+  medicalRecord MedicalRecord      @relation(fields: [medicalRecordId], references: [id], onDelete: Cascade)
+  items         PrescriptionItem[]
+}
+
+model PrescriptionItem {
+  id                String   @id @default(cuid())
+  prescriptionId    String
+  medicineName      String
+  dosageInstruction String // VD: "1/2 viên nén trộn pate sau ăn"
+  scheduleTimes     String[] // VD: ["08:00", "20:00"]
+  durationDays      Int
+
+  prescription Prescription        @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  doseLogs     MedicationDoseLog[]
+}
+
+model MedicationDoseLog {
+  id                 String   @id @default(cuid())
+  prescriptionItemId String
+  scheduledDate      String // "YYYY-MM-DD"
+  scheduledTime      String // "08:00"
+  completedByUserId  String
+  completedAt        DateTime @default(now())
+  note               String?
+
+  prescriptionItem PrescriptionItem @relation(fields: [prescriptionItemId], references: [id], onDelete: Cascade)
+  completedBy      User             @relation(fields: [completedByUserId], references: [id])
+
+  @@unique([prescriptionItemId, scheduledDate, scheduledTime])
+}
+
+model FollowUpCheck {
+  id              String    @id @default(cuid())
+  medicalRecordId String    @unique
+  dueAt           DateTime
+  promptQuestion  String    @default("Sau 3 ngày uống thuốc, tình trạng của bé hôm nay đã đỡ hơn chưa ạ?")
+  ownerReplyNote  String?
+  ownerPhotoUrls  String[]
+  vetFeedbackNote String?
+  repliedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  medicalRecord MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Cascade)
+}
+
+model VaccinationRecord {
+  id               String    @id @default(cuid())
+  petId            String
+  vaccineName      String
+  doseNumber       Int       @default(1)
+  batchNumber      String?
+  administeredAt   DateTime
+  nextDueAt        DateTime?
+  vetName          String?
+  clinicBranchName String?
+  createdAt        DateTime  @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, nextDueAt])
+}
+
+model CareReminder {
+  id          String           @id @default(cuid())
+  petId       String
+  type        CareReminderType
+  title       String
+  description String?
+  dueAt       DateTime
+  isCompleted Boolean          @default(false)
+  notifiedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, dueAt])
+}
+
+model SymptomTriageFlow {
+  id                 String   @id @default(cuid())
+  code               String   @unique
+  symptomCategory    String
+  title              String
+  iconEmoji          String
+  questionsJson      Json
+  greenAdvice        String
+  yellowAdvice       String
+  redEmergencyAdvice String
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+}
+
+model SosAlert {
+  id             String         @id @default(cuid())
+  branchId       String
+  customerId     String
+  petId          String
+  emergencyType  String // VD: "Hóc dị vật", "Nghi ăn nhầm bả/socola", "Sốc nhiệt"
+  symptomSummary String
+  customerLat    Float?
+  customerLng    Float?
+  etaMinutes     Int?
+  status         SosAlertStatus @default(INCOMING)
+  acknowledgedAt DateTime?
+  createdAt      DateTime       @default(now())
+
+  branch   Branch @relation(fields: [branchId], references: [id])
+  customer User   @relation(fields: [customerId], references: [id])
+  pet      Pet    @relation(fields: [petId], references: [id])
+
+  @@index([branchId, status])
+}
+
+// ----------------------------------------------------------------------------
+// GROUP 5: SMART PET SHOP, MULTI-BRANCH INVENTORY & SMART PANTRY
+// ----------------------------------------------------------------------------
+
+model ProductCategory {
+  id        String              @id @default(cuid())
+  slug      String              @unique
+  name      String
+  type      ProductCategoryType
+  iconEmoji String              @default("🥣")
+  sortOrder Int                 @default(0)
+
+  products Product[]
+}
+
+model Product {
+  id                 String      @id @default(cuid())
+  sku                String      @unique
+  slug               String      @unique
+  categoryId         String
+  name               String
+  brand              String
+  description        String?
+  imageUrls          String[]
+  priceVnd           Int
+  salePriceVnd       Int?
+  targetSpecies      PetSpecies[]
+  targetAgeGroup     PetAgeGroup @default(ALL_AGES)
+  ingredients        String[] // Dùng đối chiếu PetAllergy tự động
+  isVetPrescription  Boolean     @default(false)
+  packageWeightGrams Int? // Dùng cho Smart Pantry đếm ngược ngày hết hạt
+  dailyGramPerKg     Float? // Định mức ăn trung bình gram / kg cân nặng / ngày
+  isActive           Boolean     @default(true)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  category            ProductCategory      @relation(fields: [categoryId], references: [id])
+  inventories         BranchInventory[]
+  orderItems          OrderItem[]
+  smartPantryTrackers SmartPantryTracker[]
+}
+
+model BranchInventory {
+  id                String   @id @default(cuid())
+  branchId          String
+  productId         String
+  quantity          Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  updatedAt         DateTime @updatedAt
+
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, productId])
+}
+
+model Order {
+  id                  String               @id @default(cuid())
+  orderCode           String               @unique
+  branchId            String
+  customerId          String
+  forPetId            String?
+  linkedAppointmentId String? // Gom đơn nhận tại quầy lúc đón bé đi Spa!
+  fulfillmentType     OrderFulfillmentType
+  status              OrderStatus          @default(PENDING)
+  paymentMethod       PaymentMethod
+  paymentStatus       PaymentStatus        @default(UNPAID)
+  subtotalVnd         Int
+  discountVnd         Int                  @default(0)
+  shippingFeeVnd      Int                  @default(0)
+  totalVnd            Int
+  shippingAddress     String?
+  vietQrPayload       String?
+  note                String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  branch              Branch               @relation(fields: [branchId], references: [id])
+  customer            User                 @relation(fields: [customerId], references: [id])
+  forPet              Pet?                 @relation(fields: [forPetId], references: [id])
+  linkedAppointment   Appointment?         @relation(fields: [linkedAppointmentId], references: [id])
+  items               OrderItem[]
+  paymentTransactions PaymentTransaction[]
+
+  @@index([branchId, status])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id                 String  @id @default(cuid())
+  orderId            String
+  productId          String
+  quantity           Int
+  unitPriceVnd       Int
+  safetyFlagSnapshot String? // Lưu trạng thái SAFE_MATCH / VET_RECOMMENDED lúc đặt
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model SmartPantryTracker {
+  id                    String    @id @default(cuid())
+  petId                 String
+  productId             String
+  orderId               String?
+  packageWeightGrams    Int
+  dailyConsumptionGrams Int
+  purchasedAt           DateTime  @default(now())
+  estimatedRunOutDate   DateTime
+  alertSentAt           DateTime?
+  isDepleted            Boolean   @default(false)
+
+  pet     Pet     @relation(fields: [petId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([petId, estimatedRunOutDate])
+}
+
+// ----------------------------------------------------------------------------
+// GROUP 6 & 7: PAW STAMP COMBOS, PAW COINS, BIRTHDAY BOX & SYSTEM AUDIT
+// ----------------------------------------------------------------------------
+
+model ComboPackage {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  serviceId     String
+  paidSessions  Int
+  bonusSessions Int      @default(0)
+  totalSessions Int
+  priceVnd      Int
+  validityDays  Int      @default(365)
+  description   String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  service        ServiceCatalog      @relation(fields: [serviceId], references: [id])
+  customerPasses CustomerComboPass[]
+}
+
+model CustomerComboPass {
+  id             String   @id @default(cuid())
+  passQrCode     String   @unique
+  comboPackageId String
+  customerId     String
+  petId          String?
+  totalSessions  Int
+  usedSessions   Int      @default(0)
+  expiresAt      DateTime
+  purchasedAt    DateTime @default(now())
+
+  comboPackage ComboPackage    @relation(fields: [comboPackageId], references: [id])
+  customer     User            @relation(fields: [customerId], references: [id])
+  pet          Pet?            @relation(fields: [petId], references: [id])
+  appointments Appointment[]
+  usageLogs    ComboUsageLog[]
+}
+
+model ComboUsageLog {
+  id            String   @id @default(cuid())
+  comboPassId   String
+  appointmentId String   @unique
+  stampIndex    Int
+  action        String   @default("REDEEM_STAMP") // REDEEM_STAMP | REFUND_CANCEL
+  createdAt     DateTime @default(now())
+
+  comboPass   CustomerComboPass @relation(fields: [comboPassId], references: [id], onDelete: Cascade)
+  appointment Appointment       @relation(fields: [appointmentId], references: [id])
+}
+
+model PawCoinTransaction {
+  id            String        @id @default(cuid())
+  userId        String
+  type          PawCoinTxType
+  pointsDelta   Int
+  balanceAfter  Int
+  referenceCode String?
+  note          String?
+  createdAt     DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Voucher {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  title             String
+  discountPercent   Int?
+  discountAmountVnd Int?
+  maxDiscountVnd    Int?
+  minOrderVnd       Int      @default(0)
+  coinCost          Int      @default(0)
+  validFrom         DateTime
+  validUntil        DateTime
+  usageLimit        Int?
+  usedCount         Int      @default(0)
+  isActive          Boolean  @default(true)
+}
+
+model BirthdayBoxOffer {
+  id               String   @id @default(cuid())
+  petId            String
+  birthYear        Int
+  boxTitle         String
+  giftItemsSummary String
+  specialPriceVnd  Int
+  freeBonusNote    String?
+  isClaimed        Boolean  @default(false)
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@unique([petId, birthYear])
+}
+
+model Review {
+  id             String   @id @default(cuid())
+  appointmentId  String   @unique
+  customerId     String
+  staffProfileId String?
+  rating         Int
+  comment        String?
+  photoUrls      String[]
+  createdAt      DateTime @default(now())
+
+  appointment  Appointment   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  customer     User          @relation(fields: [customerId], references: [id])
+  staffProfile StaffProfile? @relation(fields: [staffProfileId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  category  String
+  deepLink  String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model DevicePushToken {
+  id            String   @id @default(cuid())
+  userId        String
+  expoPushToken String   @unique
+  platform      String
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PaymentTransaction {
+  id                 String        @id @default(cuid())
+  orderId            String?
+  appointmentId      String?
+  amountVnd          Int
+  method             PaymentMethod
+  status             PaymentStatus @default(UNPAID)
+  providerRef        String?
+  confirmedByStaffId String?
+  paidAt             DateTime?
+  createdAt          DateTime      @default(now())
+
+  order       Order?       @relation(fields: [orderId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorUserId  String
+  action       String
+  entityType   String
+  entityId     String
+  metadataJson Json?
+  createdAt    DateTime @default(now())
+
+  actor User @relation(fields: [actorUserId], references: [id])
+
+  @@index([entityType, entityId])
 }
 
 model SystemMeta {
