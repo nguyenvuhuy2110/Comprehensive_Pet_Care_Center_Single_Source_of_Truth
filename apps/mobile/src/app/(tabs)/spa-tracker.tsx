@@ -13,6 +13,8 @@ import { CatPawBeforeAfterSlider } from '@/components/pawfect/CatPawBeforeAfterS
 import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
 import { JellyPawButton } from '@/components/pawfect/JellyPawButton';
 import { LiveSpaStageAnimator } from '@/components/pawfect/LiveSpaStageAnimator';
+import { Pet3DInteractiveStage } from '@/components/pawfect/Pet3DInteractiveStage';
+import { PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { SpaReportCardView } from '@/components/pawfect/SpaReportCardView';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
 
@@ -38,16 +40,34 @@ export default function LiveSpaTrackerTab() {
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.pageTitle}>🫧 Live Spa Tracker</Text>
-            <Text style={styles.metaText}>
-              Mã lịch: {activeSpaAppointment.bookingCode} • {activeSpaAppointment.branchName}
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <PetVectorIcon
+              name="bath-tub"
+              size={28}
+              color={PAWFECT_THEME.colors.textCocoa}
+              secondaryColor={PAWFECT_THEME.colors.secondaryMintBubble}
+            />
+            <View>
+              <Text style={styles.pageTitle}>Phòng Tắm Spa 3D</Text>
+              <Text style={styles.metaText}>
+                Mã lịch: {activeSpaAppointment.bookingCode} • {activeSpaAppointment.branchName}
+              </Text>
+            </View>
           </View>
           <Text style={styles.durationBadge}>
-            ⏱️ {activeSpaAppointment.estimatedDurationMin}p
+            {activeSpaAppointment.estimatedDurationMin} phút
           </Text>
         </View>
+
+        {/* SÂN KHẤU BỒN TẮM XÀ PHÒNG 3D TƯƠNG TÁC (CHÀ BỌT / XẢ VÒI SEN / SẤY SAO LẤP LÁNH) */}
+        <Pet3DInteractiveStage
+          petName={activeSpaAppointment.petName}
+          species={activeSpaAppointment.petSpecies}
+          breed={activeSpaAppointment.petBreed}
+          equippedFrameCode="PINK_RIBBON_SPA"
+          mode="SPA_BATH"
+          height={295}
+        />
 
         {/* 1. BIÊN BẢN KIỂM TRA DA/LÔNG 30 GIÂY TRƯỚC SPA */}
         {activeSpaAppointment.preCheck && (
@@ -204,6 +224,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 18,
+    paddingBottom: 116,
     gap: 14,
   },
   headerRow: {
