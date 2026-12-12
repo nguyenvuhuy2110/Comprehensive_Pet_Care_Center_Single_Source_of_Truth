@@ -191,16 +191,16 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/foundation-and-db`
 * **Mục tiêu:** Dựng bộ khung chuẩn doanh nghiệp cho cả 4 workspace (`shared`, `api`, `admin`, `mobile`), thiết kế hoàn chỉnh Prisma Schema phủ trọn 6 nhóm nghiệp vụ và tạo bộ dữ liệu mẫu tiếng Việt phong phú.
 
-#### Hạng mục công việc
-- [ ] Khởi tạo Git repository, cấu hình `.gitignore`, `.editorconfig`, Prettier, ESLint, `package.json` gốc (npm workspaces) và **GitHub Actions CI (`.github/workflows/ci.yml`)** tự động kiểm tra code mỗi đợt push.
-- [ ] Khởi tạo `packages/shared`: Định nghĩa toàn bộ Enums (`UserRole`, `PetSpecies`, `CoatLength`, `AppointmentStatus`, `SpaStage`, `OrderFulfillmentType`, `AllergySeverity`...), bộ Design Tokens **`PAWFECT_THEME`** (mã màu Pastel Kem Sữa/Đệm Chân Hồng/Mint, bo góc, bóng đổ ấm) và Zod schemas cơ bản.
-- [ ] Khởi tạo `apps/api` (NestJS): Cấu hình biến môi trường, Swagger `/api/docs`, Health-check endpoint, Prisma Module, Upload Media Service (hỗ trợ lưu local khi dev & Cloudinary/S3 khi lên production) và Cron Scheduler khung cơ sở.
-- [ ] Viết trọn bộ `apps/api/prisma/schema.prisma` theo đúng Mục 4 (Database Blueprint).
-- [ ] Viết `apps/api/prisma/seed.ts` tạo dữ liệu mẫu thực tế tại Việt Nam:
+#### Hạng mục công việc (Đã hoàn thành `v0.1.0`)
+- [x] Khởi tạo Git repository, cấu hình `.gitignore`, `.editorconfig`, Prettier, ESLint, `package.json` gốc (npm workspaces) và **GitHub Actions CI (`.github/workflows/ci.yml`)** tự động kiểm tra code mỗi đợt push.
+- [x] Khởi tạo `packages/shared`: Định nghĩa toàn bộ Enums (`UserRole`, `PetSpecies`, `CoatLength`, `AppointmentStatus`, `SpaStage`, `OrderFulfillmentType`, `AllergySeverity`...), bộ Design Tokens **`PAWFECT_THEME`** (mã màu Pastel Kem Sữa/Đệm Chân Hồng/Mint, bo góc, bóng đổ ấm) và Zod schemas cơ bản.
+- [x] Khởi tạo `apps/api` (NestJS): Cấu hình biến môi trường, Swagger `/api/docs`, Health-check endpoint, Prisma Module, Upload Media Service (hỗ trợ lưu local khi dev & Cloudinary/S3 khi lên production) và Cron Scheduler khung cơ sở.
+- [x] Viết trọn bộ `apps/api/prisma/schema.prisma` theo đúng Mục 4 (Database Blueprint).
+- [x] Viết `apps/api/prisma/seed.ts` tạo dữ liệu mẫu thực tế tại Việt Nam:
   - 2 Chi nhánh mẫu, tài khoản Admin/Lễ tân/Groomer/Bác sĩ/Khách hàng mẫu.
   - Bảng giá tắm vệ sinh & cắt tỉa theo 5 mức cân nặng, thư viện mẫu lông Lookbook, danh mục vaccine, 20+ sản phẩm thức ăn/cát/đồ chơi có thông tin thành phần & khẩu phần ăn.
-- [ ] Khởi tạo khung sườn chạy được cho `apps/admin` (Next.js + Tailwind + Framer Motion cấu hình sẵn font `Nunito` & bảng màu `PAWFECT_THEME`) và `apps/mobile` (Expo Router + Reanimated + bộ UI động cơ sở: Jelly Paw Button nảy mềm, Paw-Walk Loader, Interactive Mascot Header ngủ ngày/đêm) kết nối thử vào `/api/health`.
-- [ ] Viết `README.md` tổng quan dự án và `docs/DATABASE_DESIGN.md`.
+- [x] Khởi tạo khung sườn chạy được cho `apps/admin` (Next.js + Tailwind + Framer Motion cấu hình sẵn font `Nunito` & bảng màu `PAWFECT_THEME`) và `apps/mobile` (Expo Router + Reanimated + bộ UI động cơ sở: Jelly Paw Button nảy mềm, Paw-Walk Loader, Interactive Mascot Header ngủ ngày/đêm) kết nối thử vào `/api/health`.
+- [x] Viết `README.md` tổng quan dự án và `docs/DATABASE_DESIGN.md`.
 
 #### Kế hoạch Commit Đợt 1
 1. `chore: initialize monorepo workspace, gitignore and code standards`
