@@ -6,3 +6,4 @@ export * from './dto';
 export * from './spa.dto';
 export * from './vet.dto';
 export * from './shop.dto';
+export * from './loyalty.dto';

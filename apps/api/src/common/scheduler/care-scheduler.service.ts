@@ -103,6 +103,52 @@ export class CareSchedulerService {
           }),
         ]);
       }
+
+      // 4. Quét Sinh nhật thú cưng sắp tới trong 7 ngày để mở Hộp Quà Birthday Box (Đợt 6)
+      const currentYear = now.getFullYear();
+      const petsWithBirthDate = await this.prisma.pet.findMany({
+        where: { isActive: true, birthDate: { not: null } },
+        take: 100,
+      });
+
+      for (const pet of petsWithBirthDate) {
+        if (!pet.birthDate) continue;
+        const nextBday = new Date(
+          currentYear,
+          pet.birthDate.getMonth(),
+          pet.birthDate.getDate(),
+        );
+        const diffDays = Math.ceil((nextBday.getTime() - now.getTime()) / 86_400_000);
+        if (diffDays >= 0 && diffDays <= 7) {
+          const existingOffer = await this.prisma.birthdayBoxOffer.findUnique({
+            where: { petId_birthYear: { petId: pet.id, birthYear: currentYear } },
+          });
+          if (!existingOffer) {
+            const exp = new Date(now);
+            exp.setDate(exp.getDate() + 30);
+            await this.prisma.birthdayBoxOffer.create({
+              data: {
+                petId: pet.id,
+                birthYear: currentYear,
+                boxTitle: `🎂 Hộp Quà Sinh Nhật Mừng Tuổi Mới Của ${pet.name}!`,
+                giftItemsSummary:
+                  'Bánh thưởng sinh nhật + Đồ chơi thiết kế riêng theo kích cỡ + Sục bồn Ozone miễn phí',
+                specialPriceVnd: 199000,
+                freeBonusNote: 'Tặng kèm 1 suất Sục Bồn Sữa Thảo Dược Ozone!',
+                expiresAt: exp,
+              },
+            });
+            await this.prisma.notification.create({
+              data: {
+                userId: pet.ownerId,
+                title: `🎁 Hộp Quà Sinh Nhật của bé ${pet.name} đang rung lắc chờ mở!`,
+                body: `Còn ${diffDays} ngày nữa là sinh nhật ${pet.name}! Chạm mở nắp Birthday Box trên App để nhận ưu đãi riêng nhé!`,
+                category: 'BIRTHDAY_BOX_UNLOCKED',
+              },
+            });
+          }
+        }
+      }
     } catch (err) {
       this.logger.debug(`[Cron] Bỏ qua quét định kỳ khi DB chưa kết nối (${(err as Error).message})`);
     }

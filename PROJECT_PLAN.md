@@ -304,16 +304,16 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/loyalty-and-combos`
 * **Mục tiêu:** Kích hoạt cỗ máy doanh thu định kỳ và giữ chân khách hàng lâu dài cho trung tâm/chuỗi.
 
-#### Hạng mục công việc
-- [ ] **Backend (`apps/api`):**
+#### Hạng mục công việc (Đã hoàn thành `v0.6.0`)
+- [x] **Backend (`apps/api`):**
   - Module `ComboPasses` (Sổ tắm & Gói sức khỏe trả trước): Tạo các gói như *"Combo 10 buổi Tắm Vệ Sinh tặng 2"*, *"Gói An Tâm 365"*; quản lý số lượt còn lại, hạn sử dụng và mã QR/OTP trừ lượt minh bạch khi check-in.
   - Module `HappyHour`: Cấu hình quy tắc giảm giá tự động theo khung giờ và thứ trong tuần (VD: Giảm 15% dịch vụ Spa khung 09:00–14:00 từ Thứ 3 đến Thứ 5) hiển thị trực tiếp trên các slot đặt lịch.
   - Module `Loyalty, Badges & Memories`: Quy tắc cộng xu **Paw Coins** tự động; mở khóa **Huy hiệu & Khung trang trí Avatar** (*"Dũng sĩ tiêm phòng không khóc"*, *"Nơ hồng thơm phức"*, *"Vương miện Boss VIP"*); tổng hợp dữ liệu cho **"Album Hành Trình Lớn Khôn" & Thiệp Tổng Kết "1 Năm Của Boss" (Pet Wrapped)** (số lần đi tắm, số kg tăng trưởng, mũi tiêm dũng cảm, tổng kg hạt đã chén).
   - Module `BirthdayBox`: Tự động phát hiện thú cưng sắp đến tuần sinh nhật để mở ưu đãi **Birthday Pet Box** cá nhân hóa theo loài & kích cỡ bé.
-- [ ] **Web Quản trị (`apps/admin`):**
+- [x] **Web Quản trị (`apps/admin`):**
   - Cấu hình Gói Combo, chương trình Happy Hour, tỷ lệ tích/đổi Paw Coins, Huy hiệu Dũng sĩ và Voucher.
   - Quét mã / bấm trừ lượt Sổ tắm điện tử ngay trên màn hình Check-in lễ tân (hỗ trợ cả mã từ đồng chủ nuôi trong gia đình).
-- [ ] **Mobile App (`apps/mobile`):**
+- [x] **Mobile App (`apps/mobile`):**
   - Tab **Thành viên & Sổ Combo**: Thẻ thành viên pastel theo hạng, hoạt ảnh **xu Paw Coins bay vào ví**, tủ gắn **Huy hiệu & Phụ kiện khung Avatar** cho bé, **Sổ tắm điện tử có hiệu ứng Đóng Con Dấu Chân "Cộp!" (Paw Stamp Slam)** kèm mã QR trừ lượt, quầy đổi quà bằng xu.
   - Màn hình **"Album Hành Trình Lớn Khôn"** (dòng thời gian ảnh Before/After + cân nặng từ bé tới lớn) và thiệp chia sẻ **"1 Năm Của Boss"**.
   - Hiển thị nhãn giảm giá **Happy Hour (-15%)** màu vàng bánh quy nổi bật trên lịch chọn giờ + **Hộp quà Birthday Box rung lắc mời chạm mở nắp** khi tới tháng sinh nhật của bé.
@@ -364,7 +364,7 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | # | Tính năng đặc trưng tạo khác biệt | Nằm ở Đợt | Trạng thái |
 | :-: | :--- | :-: | :-: |
 | 1 | Giao diện chuẩn **Pawfect Pastel & Warm Cream** (Nền kem sữa, chữ nâu cacao, hồng đệm chân, font tròn `Nunito`, thẻ Căn cước Pet ID & minh họa thú cưng xuyên suốt) | Đợt 1 → 8 | [ ] |
-| 2 | **Hệ thống 10 Hoạt ảnh Thú cưng 60fps** (Nút nảy Jelly Paw, Loading dấu chân bước đi, Mascot thức/ngủ theo giờ, Lật thẻ Pet ID 3D, Bong bóng tắm/Sao lấp lánh, Kéo trượt Before/After, Đóng dấu chân Cộp!, Mưa xương thưởng & Mở hộp quà sinh nhật) | Đợt 1 → 6 | [ ] |
+| 2 | **Hệ thống 10 Hoạt ảnh Thú cưng 60fps** (Nút nảy Jelly Paw, Loading dấu chân bước đi, Mascot thức/ngủ theo giờ, Lật thẻ Pet ID 3D, Bong bóng tắm/Sao lấp lánh, Kéo trượt Before/After, Đóng dấu chân Cộp!, Mưa xương thưởng & Mở hộp quà sinh nhật) | Đợt 1 → 6 | [x] |
 | 3 | Hồ sơ thú cưng trung tâm (Pet ID) + Biểu đồ cân nặng + Khai báo dị ứng | Đợt 2 | [x] |
 | 4 | **Chế độ "Ba Mẹ Cùng Chăm" (Đồng sở hữu gia đình)** — cùng nhận thông báo Spa, quét QR đón bé & chống cho uống thuốc trùng liều | Đợt 2 & 4 | [x] |
 | 5 | **Tiện ích "Âm thanh Gọi Boss nhìn Camera"** (tiếng vịt chít chít, lắc hạt) & **Nhạc tần số êm dịu dỗ thú cưng đi xe** | Đợt 2 | [x] |
@@ -383,9 +383,9 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 18 | Bộ lọc sản phẩm An toàn / Cảnh báo đỏ dị ứng / Nhãn xanh Mint "Bác sĩ khuyên dùng" | Đợt 5 | [x] |
 | 19 | Gợi ý "Tiện tay gom đơn nhận tại quầy" ngay trong lúc khách đang chờ bé tắm Spa | Đợt 5 | [x] |
 | 20 | Smart Pantry — Minh họa bát ăn vơi dần & đếm ngược ngày sắp hết hạt/cát để nhắc đặt lại | Đợt 5 | [x] |
-| 21 | Sổ tắm điện tử dạng **Thẻ Đóng Dấu Chân (Paw Stamp Card)** trừ lượt bằng mã QR | Đợt 6 | [ ] |
-| 22 | Giá linh hoạt giờ thấp điểm (Happy Hour) tự động kéo khách sang ngày thường | Đợt 6 | [ ] |
-| 23 | Tích xu xương thưởng (Paw Coins) liên thông Spa - Thú y - Shop & Hộp quà sinh nhật (Birthday Box) | Đợt 6 | [ ] |
-| 24 | **Huy hiệu "Dũng Sĩ Thú Cưng" & Tủ Phụ kiện trang trí Khung Avatar** (Nơ hồng, Dũng sĩ tiêm phòng, Vương miện) | Đợt 6 | [ ] |
-| 25 | **"Album Hành Trình Lớn Khôn"** & Thiệp tổng kết **"1 Năm Của Boss" (Pet Wrapped)** | Đợt 6 | [ ] |
+| 21 | Sổ tắm điện tử dạng **Thẻ Đóng Dấu Chân (Paw Stamp Card)** trừ lượt bằng mã QR | Đợt 6 | [x] |
+| 22 | Giá linh hoạt giờ thấp điểm (Happy Hour) tự động kéo khách sang ngày thường | Đợt 6 | [x] |
+| 23 | Tích xu xương thưởng (Paw Coins) liên thông Spa - Thú y - Shop & Hộp quà sinh nhật (Birthday Box) | Đợt 6 | [x] |
+| 24 | **Huy hiệu "Dũng Sĩ Thú Cưng" & Tủ Phụ kiện trang trí Khung Avatar** (Nơ hồng, Dũng sĩ tiêm phòng, Vương miện) | Đợt 6 | [x] |
+| 25 | **"Album Hành Trình Lớn Khôn"** & Thiệp tổng kết **"1 Năm Của Boss" (Pet Wrapped)** | Đợt 6 | [x] |
 | 26 | Dashboard quản trị chuỗi đa chi nhánh, quản lý tồn kho & thống kê hiệu suất thợ/bác sĩ | Đợt 7 | [ ] |
