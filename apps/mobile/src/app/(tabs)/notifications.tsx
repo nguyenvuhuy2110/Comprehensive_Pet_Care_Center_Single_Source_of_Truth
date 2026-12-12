@@ -238,6 +238,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 18,
+    paddingBottom: 112,
     gap: 12,
   },
   headerRow: {
