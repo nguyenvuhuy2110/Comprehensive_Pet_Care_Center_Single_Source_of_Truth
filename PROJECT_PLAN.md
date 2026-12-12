@@ -217,18 +217,18 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/auth-and-pet-profile`
 * **Mục tiêu:** Hoàn thiện đăng nhập phân quyền trên cả App/Web và xây dựng "trái tim" của hệ thống là **Hồ sơ Thú cưng điện tử** kèm mã QR vòng cổ chống thất lạc và ghi chú nội bộ cho nhân viên.
 
-#### Hạng mục công việc
-- [ ] **Backend (`apps/api`):**
+#### Hạng mục công việc (Đã hoàn thành `v0.2.0`)
+- [x] **Backend (`apps/api`):**
   - Module `Auth`: Đăng ký, đăng nhập SĐT/Email + mật khẩu (JWT Access/Refresh Token), Guards kiểm tra Role (`@Roles(...)`).
   - Module `Branches`: CRUD cơ sở/chi nhánh, cấu hình giờ làm việc, số bồn tắm/bàn cắt tối đa.
   - Module `Pets`: CRUD hồ sơ thú cưng của khách, chế độ **"Ba Mẹ Cùng Chăm" (`PetCoOwner` — tạo mã mời & đồng bộ quyền chăm sóc cho người thân trong gia đình)**, nhật ký cân nặng (`PetWeightLog`), danh sách dị ứng (`PetAllergy`), sinh mã định danh `qrTagCode`.
   - Endpoint công khai quét **Vòng cổ QR chống thất lạc** (`GET /public/pet-tag/:code`): Trả về thông tin liên hệ các đồng chủ nuôi (ẩn thông tin nhạy cảm), nút gửi tọa độ GPS người nhặt được và thông tin trung tâm thú y.
   - Endpoint dành riêng cho nhân viên (`PetInternalNote`): Thêm/xem cảnh báo an toàn (*"sợ máy sấy lớn"*, *"dễ cắn khi cắt móng"* — ẩn hoàn toàn với khách hàng).
-- [ ] **Web Quản trị (`apps/admin`):**
+- [x] **Web Quản trị (`apps/admin`):**
   - Trang Đăng nhập phân luồng giao diện theo vai trò (`ADMIN`, `RECEPTIONIST`, `GROOMER`, `VET`).
   - Quản lý Chi nhánh & Nhân sự.
   - Danh sách Khách hàng & Hồ sơ Thú cưng chi tiết (xem biểu đồ cân nặng, thành viên gia đình đồng sở hữu, dị ứng, gắn thẻ Ghi chú nội bộ, in mã QR vòng cổ).
-- [ ] **Mobile App (`apps/mobile`):**
+- [x] **Mobile App (`apps/mobile`):**
   - Màn hình Onboarding minh họa thú cưng dễ thương, Đăng ký / Đăng nhập ấm áp.
   - Tab **Thú cưng của tôi**: Thiết kế dạng **"Thẻ Căn Cước Thú Cưng lật 3D 2 mặt (3D Flip Pet ID Card)"** có khung avatar tai mèo/tai cún theo loài, huy hiệu tính cách đáng yêu, mặt sau lật ra mã QR vòng cổ chống lạc; thêm/sửa bé cưng (tích hợp **nút âm thanh vịt kêu *chít chít* / lắc hạt thu hút bé nhìn vào camera**), mời người nhà **"Ba Mẹ Cùng Chăm"**, biểu đồ tăng trưởng cân nặng mượt mà, khai báo dị ứng thức ăn/thuốc.
   - Góc tiện ích nhỏ **"Âm thanh Gọi Boss & Nhạc tần số êm dịu dỗ thú cưng khi đi xe tới tiệm"** + Thanh chuyển đổi nhanh "Bé đang chọn" ở đầu Trang chủ.
@@ -365,11 +365,11 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | :-: | :--- | :-: | :-: |
 | 1 | Giao diện chuẩn **Pawfect Pastel & Warm Cream** (Nền kem sữa, chữ nâu cacao, hồng đệm chân, font tròn `Nunito`, thẻ Căn cước Pet ID & minh họa thú cưng xuyên suốt) | Đợt 1 → 8 | [ ] |
 | 2 | **Hệ thống 10 Hoạt ảnh Thú cưng 60fps** (Nút nảy Jelly Paw, Loading dấu chân bước đi, Mascot thức/ngủ theo giờ, Lật thẻ Pet ID 3D, Bong bóng tắm/Sao lấp lánh, Kéo trượt Before/After, Đóng dấu chân Cộp!, Mưa xương thưởng & Mở hộp quà sinh nhật) | Đợt 1 → 6 | [ ] |
-| 3 | Hồ sơ thú cưng trung tâm (Pet ID) + Biểu đồ cân nặng + Khai báo dị ứng | Đợt 2 | [ ] |
+| 3 | Hồ sơ thú cưng trung tâm (Pet ID) + Biểu đồ cân nặng + Khai báo dị ứng | Đợt 2 | [x] |
 | 4 | **Chế độ "Ba Mẹ Cùng Chăm" (Đồng sở hữu gia đình)** — cùng nhận thông báo Spa, quét QR đón bé & chống cho uống thuốc trùng liều | Đợt 2 & 4 | [ ] |
-| 5 | **Tiện ích "Âm thanh Gọi Boss nhìn Camera"** (tiếng vịt chít chít, lắc hạt) & **Nhạc tần số êm dịu dỗ thú cưng đi xe** | Đợt 2 | [ ] |
-| 6 | Vòng cổ QR chống thất lạc (Trang quét công khai + gửi vị trí GPS cho chủ) | Đợt 2 | [ ] |
-| 7 | Ghi chú an toàn nội bộ cho nhân viên (ẩn với khách, đồng bộ toàn chuỗi) | Đợt 2 | [ ] |
+| 5 | **Tiện ích "Âm thanh Gọi Boss nhìn Camera"** (tiếng vịt chít chít, lắc hạt) & **Nhạc tần số êm dịu dỗ thú cưng đi xe** | Đợt 2 | [x] |
+| 6 | Vòng cổ QR chống thất lạc (Trang quét công khai + gửi vị trí GPS cho chủ) | Đợt 2 | [x] |
+| 7 | Ghi chú an toàn nội bộ cho nhân viên (ẩn với khách, đồng bộ toàn chuỗi) | Đợt 2 | [x] |
 | 8 | Tự động tính giá & thời lượng chiếm bồn Spa theo Loài + Cân nặng + Độ dài lông | Đợt 3 | [ ] |
 | 9 | Biên bản chụp ảnh kiểm tra da/lông 30 giây trước khi Spa & chuyển khám Thú y nhanh | Đợt 3 | [ ] |
 | 10 | Thư viện mẫu lông Lookbook & Lưu "Công thức cắt riêng của bé" cho các lần sau | Đợt 3 | [ ] |

@@ -7,6 +7,7 @@ import {
   isMascotSleepingHour,
   SPA_STAGE_TIMELINE,
 } from '@pawfect/shared';
+import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import { PawWalkLoader } from '@/components/pawfect/PawWalkLoader';
 
 export default function AdminWelcomePage() {
@@ -41,6 +42,7 @@ export default function AdminWelcomePage() {
   }
 
   return (
+    <AdminPortalNav>
     <main className="mx-auto max-w-6xl px-6 py-10">
       {/* Header Linh Vật Tương Tác */}
       <section className="relative overflow-hidden rounded-hero border border-cream-border bg-white p-8 shadow-warm">
@@ -258,5 +260,6 @@ export default function AdminWelcomePage() {
         ))}
       </section>
     </main>
+    </AdminPortalNav>
   );
 }
