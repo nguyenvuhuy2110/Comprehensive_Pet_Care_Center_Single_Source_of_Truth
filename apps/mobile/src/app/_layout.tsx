@@ -7,7 +7,7 @@ import { PawfectMobileProvider } from '@/context/PawfectAppContext';
 export default function RootLayout() {
   return (
     <PawfectMobileProvider>
-      <StatusBar style="dark" backgroundColor={PAWFECT_THEME.colors.backgroundCream} />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
