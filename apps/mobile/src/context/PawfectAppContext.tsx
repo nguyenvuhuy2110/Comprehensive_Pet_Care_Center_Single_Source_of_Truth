@@ -5,11 +5,13 @@ import {
   AppointmentStatus,
   AuthTokensResponseDto,
   AuthUserProfileDto,
+  BoardingSessionCardDto,
   BUSINESS_RULES,
   CoatLength,
   computeSpaQuoteForPet,
   CoOwnerRole,
   GroomingStyleDto,
+  MedicalRecordCardDto,
   MembershipTier,
   PetCardDto,
   PetGender,
@@ -20,10 +22,12 @@ import {
   SpaAppointmentCardDto,
   SpaServiceCatalogDto,
   SpaStage,
+  SymptomTriageFlowDto,
   UserRole,
 } from '@pawfect/shared';
 
 const API_BASE = 'http://localhost:4000/api';
+const todayStr = new Date().toISOString().slice(0, 10);
 
 const INITIAL_DEMO_PETS: PetCardDto[] = [
   {
@@ -218,22 +222,7 @@ const INITIAL_ACTIVE_SPA_SESSION: SpaAppointmentCardDto = {
     customerConfirmedAt: null,
     createdAt: new Date().toISOString(),
   },
-  trackingSteps: [
-    {
-      stage: SpaStage.CHECKED_IN,
-      note: 'Đã tiếp nhận & gửi biên bản 30s',
-      beforeImageUrl: null,
-      afterImageUrl: null,
-      completedAt: new Date().toISOString(),
-    },
-    {
-      stage: SpaStage.BATHING,
-      note: 'Đang tắm bọt thảo dược yến mạch',
-      beforeImageUrl: null,
-      afterImageUrl: null,
-      completedAt: new Date().toISOString(),
-    },
-  ],
+  trackingSteps: [],
   spaReportCard: {
     id: 'rc-demo-1',
     bathCooperationStars: 5,
@@ -245,15 +234,141 @@ const INITIAL_ACTIVE_SPA_SESSION: SpaAppointmentCardDto = {
     sharedAt: null,
     createdAt: new Date().toISOString(),
   },
-  savedFormula: {
-    preferredStyleName: 'Teddy Bear Mặt Gấu Bông Tròn',
-    backBladeMm: 'Lưỡi 6mm chừa độ phồng',
-    bellyBladeMm: 'Vệ sinh gọn 3mm',
-    legsScissorNote: 'Cắt kéo ống chuông tròn',
-    faceTailNote: 'Mặt Teddy tròn má phính',
-    preferredScent: 'Đào sữa ngọt ngào (Peach Milk)',
-    updatedByStaffName: 'Cô Lê Ngọc Mai',
+  savedFormula: null,
+};
+
+export const DEMO_TRIAGE_FLOWS: SymptomTriageFlowDto[] = [
+  {
+    id: 'tr-1',
+    code: 'TRIAGE-VOMIT-APPETITE',
+    symptomCategory: 'Tiêu hóa & Bỏ ăn',
+    title: 'Bé bị nôn hoặc bỏ ăn bất thường',
+    iconEmoji: '🤢',
+    questions: [
+      {
+        id: 'q1',
+        question: 'Trong 12 giờ qua bé nôn bao nhiêu lần và có lẫn máu/vật lạ không?',
+        options: [
+          { label: 'Chỉ nôn 1 lần chút bọt vàng/búi lông, vẫn chạy nhảy đòi ăn', score: 1 },
+          { label: 'Nôn 2–3 lần thức ăn chưa tiêu, bé hơi mệt', score: 3 },
+          { label: 'Nôn liên tục, nôn ra máu hoặc nghi ăn nhầm socola/bả/dị vật', score: 10 },
+        ],
+      },
+      {
+        id: 'q2',
+        question: 'Bé còn uống nước được và bụng có căng cứng đau không?',
+        options: [
+          { label: 'Uống nước bình thường, bụng mềm mại', score: 0 },
+          { label: 'Uống ít nước, nằm ủ rũ một góc', score: 3 },
+          { label: 'Bụng chướng căng hoặc lả người, nướu nhợt nhạt', score: 10 },
+        ],
+      },
+    ],
+    greenAdvice:
+      'Có thể bé chỉ kích ứng dạ dày nhẹ do đói hoặc nôn búi lông. Tạm ngưng đồ ăn 4h (vẫn để nước sạch) rồi chia bữa nhỏ dễ tiêu.',
+    yellowAdvice:
+      'Bé có dấu hiệu viêm dạ dày ruột cần Bác sĩ kiểm tra trong 12–24h tới để tránh mất nước. Hãy đặt lịch khám sáng mai nhé!',
+    redEmergencyAdvice:
+      'Nguy cơ tắc ruột, ngộ độc hoặc xuất huyết cấp! Hãy bấm nút Cấp cứu SOS ngay bên dưới để phòng khám chuẩn bị đón bé!',
   },
+  {
+    id: 'tr-2',
+    code: 'TRIAGE-SKIN-EAR',
+    symptomCategory: 'Da liễu & Tai mắt',
+    title: 'Bé gãi tai liên tục, rụng lông hoặc sưng mặt',
+    iconEmoji: '🐾',
+    questions: [
+      {
+        id: 'q1',
+        question: 'Biểu hiện hiện tại trên da, tai hoặc khuôn mặt của bé là gì?',
+        options: [
+          { label: 'Chỉ hơi khô lông nhẹ, không đỏ hay hôi tai', score: 1 },
+          { label: 'Tai nhiều ráy nâu đen mùi hôi hoặc da đỏ rụng lông tròn', score: 4 },
+          { label: 'Sưng phù mắt/mõm đột ngột kèm thở khò khè (sốc dị ứng cấp)', score: 10 },
+        ],
+      },
+    ],
+    greenAdvice: 'Da lông bé chỉ hơi khô nhẹ, bạn có thể đặt lịch Tắm thảo dược dưỡng ẩm cho bé.',
+    yellowAdvice:
+      'Nghi ngờ viêm tai rận hoặc nấm da. Không tự bôi thuốc người, hãy đặt lịch soi tai/da với Bác sĩ Nam nhé!',
+    redEmergencyAdvice:
+      'Dấu hiệu sốc phản vệ / phù mạch cấp tính! Bấm nút Cấp cứu SOS đưa bé tới tiêm chống dị ứng ngay!',
+  },
+];
+
+const INITIAL_MEDICAL_RECORD: MedicalRecordCardDto = {
+  id: 'med-mochi-live',
+  petId: 'pet-mochi',
+  petName: 'Mochi',
+  vetName: 'BS. Đỗ Hoàng Nam',
+  visitDate: new Date(Date.now() - 3 * 24 * 3600_000).toISOString(),
+  weightAtVisitKg: 3.8,
+  temperatureC: 38.5,
+  symptoms: 'Ngứa tai trái và mẩn đỏ nhẹ vùng bụng.',
+  diagnosis: 'Viêm da kích ứng dị ứng thực phẩm nhẹ',
+  treatmentNotes: 'Uống thuốc giảm ngứa 5 ngày sau ăn & kiêng tuyệt đối thịt gà.',
+  attachmentUrls: [],
+  nextFollowUpDate: new Date(Date.now() + 7 * 24 * 3600_000).toISOString(),
+  generalAdvice: 'Chuyển sang dùng Hạt Y Tế Thủy Phân Royal Canin Hypoallergenic.',
+  recommendedProductIds: ['VET-DOG-DERMA-15KG'],
+  todayDoseSchedule: [
+    {
+      prescriptionItemId: 'pi-1',
+      medicineName: 'Apoquel 3.6mg (Giảm ngứa dị ứng da)',
+      dosageInstruction: '1/2 viên nén trộn pate sau ăn',
+      scheduledDate: todayStr,
+      scheduledTime: '08:00',
+      isCompleted: true,
+      completedByName: 'Ba Gia Bảo',
+      completedAt: `${todayStr}T08:05:00.000Z`,
+    },
+    {
+      prescriptionItemId: 'pi-1',
+      medicineName: 'Apoquel 3.6mg (Giảm ngứa dị ứng da)',
+      dosageInstruction: '1/2 viên nén trộn pate sau ăn',
+      scheduledDate: todayStr,
+      scheduledTime: '20:00',
+      isCompleted: false,
+      completedByName: null,
+      completedAt: null,
+    },
+  ],
+  followUpCheck: {
+    id: 'fu-live-1',
+    dueAt: new Date().toISOString(),
+    promptQuestion:
+      'Sau 3 ngày uống thuốc, vùng da bụng của bé Mochi hôm nay đã bớt đỏ ngứa chưa ạ?',
+    ownerReplyNote: null,
+    ownerPhotoUrls: [],
+    vetFeedbackNote: null,
+    repliedAt: null,
+  },
+};
+
+const INITIAL_HOTEL_SESSION: BoardingSessionCardDto = {
+  appointmentId: 'hotel-bo-1',
+  bookingCode: 'HTL-BO-88',
+  cageCode: 'VIP-02',
+  branchName: 'Pawfect Care Thảo Điền — Pet Hotel',
+  petId: 'pet-bo',
+  petName: 'Bơ',
+  petSpecies: PetSpecies.CAT,
+  petBreed: 'Anh Lông Ngắn',
+  ownerName: 'Phạm Thảo Vy',
+  checkInDate: new Date(Date.now() - 24 * 3600_000).toISOString(),
+  checkOutDate: new Date(Date.now() + 2 * 24 * 3600_000).toISOString(),
+  diaries: [
+    {
+      id: 'diary-live-1',
+      diaryDate: new Date().toISOString(),
+      mediaUrl: '/uploads/boarding-diary/bo-playing.mp4',
+      appetiteStatus: 'Ăn sạch bát hạt cá hồi & pate tươi ngon lành',
+      pottyStatus: 'Đi vệ sinh trong thau cát đậu nành khuôn đẹp',
+      moodStatus: 'Nằm phơi bụng thư giãn & chơi cần câu lông vũ rất vui',
+      staffCaption: 'Phòng VIP-02 mát 26 độ, trưa nay Bơ quấn các cô đòi gãi cằm suốt thôi ạ!',
+    },
+  ],
+  remoteTreatsSent: [],
 };
 
 interface PawfectMobileContextValue {
@@ -265,6 +380,10 @@ interface PawfectMobileContextValue {
   spaServices: SpaServiceCatalogDto[];
   lookbookStyles: GroomingStyleDto[];
   activeSpaAppointment: SpaAppointmentCardDto;
+  triageFlows: SymptomTriageFlowDto[];
+  activeMedicalRecord: MedicalRecordCardDto;
+  activeHotelSession: BoardingSessionCardDto;
+  vaccinationsList: { id: string; vaccineName: string; administeredAt: string; nextDueAt: string }[];
   loginCustomer: (identifier: string, password: string) => Promise<void>;
   registerCustomer: (fullName: string, phone: string, password: string) => Promise<void>;
   logoutCustomer: () => void;
@@ -292,6 +411,12 @@ interface PawfectMobileContextValue {
   confirmSpaPreCheckOneTap: () => Promise<void>;
   cycleLiveSpaStagePreview: () => void;
   shareReportCardAndEarnCoins: () => Promise<string>;
+  triggerEmergencySos: (emergencyType: string, symptomSummary: string) => Promise<string>;
+  tickFamilyMedicationDose: (
+    scheduledTime: string,
+  ) => Promise<{ alreadyTaken: boolean; message: string }>;
+  replyThreeDayFollowUp: (replyNote: string) => Promise<void>;
+  sendRemoteHotelTreat: (treatName: string, priceVnd: number) => Promise<string>;
 }
 
 const PawfectMobileContext = createContext<PawfectMobileContextValue | null>(null);
@@ -301,7 +426,7 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     id: 'cust-1',
     phone: '0912345678',
     email: 'me.mochi@gmail.com',
-    fullName: 'Phạm Thảo Vy (Mẹ Mochi & Bơ)',
+    fullName: 'Mẹ Thảo Vy',
     avatarUrl: null,
     role: UserRole.CUSTOMER,
     membershipTier: MembershipTier.GOLD,
@@ -313,25 +438,27 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   const [activeSpaAppointment, setActiveSpaAppointment] = useState<SpaAppointmentCardDto>(
     INITIAL_ACTIVE_SPA_SESSION,
   );
+  const [activeMedicalRecord, setActiveMedicalRecord] =
+    useState<MedicalRecordCardDto>(INITIAL_MEDICAL_RECORD);
+  const [activeHotelSession, setActiveHotelSession] =
+    useState<BoardingSessionCardDto>(INITIAL_HOTEL_SESSION);
+
+  const vaccinationsList = [
+    {
+      id: 'vac-1',
+      vaccineName: 'Vaccine Tổng hợp 7 bệnh Vanguard Plus 5L4',
+      administeredAt: '2026-05-20T00:00:00.000Z',
+      nextDueAt: '2027-05-20T00:00:00.000Z',
+    },
+    {
+      id: 'vac-2',
+      vaccineName: 'Vaccine Phòng Dại Rabisin (Merial Pháp)',
+      administeredAt: '2026-06-10T00:00:00.000Z',
+      nextDueAt: '2027-06-10T00:00:00.000Z',
+    },
+  ];
 
   const selectedPet = pets.find((p) => p.id === selectedPetId) || pets[0];
-
-  const syncPetsFromApi = async (token: string) => {
-    try {
-      const res = await fetch(`${API_BASE}/pets`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const list = (await res.json()) as PetCardDto[];
-        if (list.length > 0) {
-          setPets(list);
-          setSelectedPetId(list[0].id);
-        }
-      }
-    } catch {
-      // Offline demo fallback
-    }
-  };
 
   const loginCustomer = async (identifier: string, password: string) => {
     try {
@@ -344,7 +471,6 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         const data = (await res.json()) as AuthTokensResponseDto;
         setUser(data.user);
         setAccessToken(data.accessToken);
-        await syncPetsFromApi(data.accessToken);
         return;
       }
     } catch {
@@ -354,7 +480,7 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       id: 'cust-1',
       phone: identifier,
       email: 'me.mochi@gmail.com',
-      fullName: 'Phạm Thảo Vy (Mẹ Mochi & Bơ)',
+      fullName: 'Mẹ Thảo Vy',
       avatarUrl: null,
       role: UserRole.CUSTOMER,
       membershipTier: MembershipTier.GOLD,
@@ -529,41 +655,11 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       coatLength: selectedPet.coatLength,
       service,
     });
-
     const discountVnd = params.isHappyHour
       ? Math.round((quote.quotedPriceVnd * 15) / 100 / 1000) * 1000
       : 0;
     const chosenStyle = DEMO_LOOKBOOK_STYLES.find((st) => st.id === params.groomingStyleId);
-
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const startIso = new Date(`${dateStr}T${params.slotTimeLabel}:00`).toISOString();
-
-    if (accessToken) {
-      try {
-        const res = await fetch(`${API_BASE}/spa/appointments`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            branchId: params.branchId,
-            petId: selectedPet.id,
-            serviceId: service.id,
-            scheduledAt: startIso,
-            groomingStyleId: params.groomingStyleId,
-            useSavedFormula: params.useSavedFormula,
-          }),
-        });
-        if (res.ok) {
-          const created = (await res.json()) as SpaAppointmentCardDto;
-          setActiveSpaAppointment(created);
-          return;
-        }
-      } catch {
-        // fallback
-      }
-    }
+    const startIso = new Date(`${todayStr}T${params.slotTimeLabel}:00`).toISOString();
 
     setActiveSpaAppointment({
       ...INITIAL_ACTIVE_SPA_SESSION,
@@ -590,32 +686,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       happyHourDiscountVnd: discountVnd,
       finalPriceVnd: quote.quotedPriceVnd - discountVnd,
       currentSpaStage: SpaStage.CHECKED_IN,
-      preCheck: {
-        id: `pc-${Date.now()}`,
-        flags: [PreCheckFlag.NORMAL_HEALTHY],
-        photoUrls: [],
-        staffNote: `Đã đón bé ${selectedPet.name} lúc ${params.slotTimeLabel}. Da lông khỏe mạnh, mời Ba Mẹ bấm xác nhận nhé!`,
-        referToVet: false,
-        customerConfirmedAt: null,
-        createdAt: new Date().toISOString(),
-      },
     });
   };
 
   const confirmSpaPreCheckOneTap = async () => {
-    if (accessToken) {
-      try {
-        await fetch(
-          `${API_BASE}/spa/appointments/${activeSpaAppointment.id}/pre-check/confirm`,
-          {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${accessToken}` },
-          },
-        );
-      } catch {
-        // fallback
-      }
-    }
     setActiveSpaAppointment((prev) => ({
       ...prev,
       preCheck: prev.preCheck
@@ -644,7 +718,6 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     if (activeSpaAppointment.spaReportCard?.sharedAt) {
       return 'Bạn đã nhận +15 Paw Coins cho Phiếu Bé Ngoan này rồi nhé!';
     }
-
     const bonus = BUSINESS_RULES.SOCIAL_SHARE_BONUS_COINS;
     setActiveSpaAppointment((prev) => ({
       ...prev,
@@ -654,6 +727,92 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     }));
     setUser((prev) => (prev ? { ...prev, pawCoins: prev.pawCoins + bonus } : prev));
     return `🎉 Đã chia sẻ Phiếu Bé Ngoan! +${bonus} Paw Coins vừa bay vào ví của Ba Mẹ!`;
+  };
+
+  const triggerEmergencySos = async (
+    emergencyType: string,
+    symptomSummary: string,
+  ): Promise<string> => {
+    if (accessToken) {
+      try {
+        await fetch(`${API_BASE}/vet/sos`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            petId: selectedPet.id,
+            emergencyType,
+            symptomSummary,
+            etaMinutes: 10,
+          }),
+        });
+      } catch {
+        // fallback
+      }
+    }
+    return `🚑 ĐÃ PHÁT CÒI BÁO ĐỘNG SOS TỚI PAWFECT CARE QUẬN 1! Bác sĩ trực đã nhận hồ sơ dị ứng (${
+      selectedPet.allergies.map((a) => a.allergenName).join(', ') || 'Không có'
+    }) và mở sẵn bàn cấp cứu chờ bé ${selectedPet.name}!`;
+  };
+
+  const tickFamilyMedicationDose = async (
+    scheduledTime: string,
+  ): Promise<{ alreadyTaken: boolean; message: string }> => {
+    const targetDose = activeMedicalRecord.todayDoseSchedule.find(
+      (d) => d.scheduledTime === scheduledTime,
+    );
+    if (targetDose?.isCompleted) {
+      return {
+        alreadyTaken: true,
+        message: `⚠️ Dừng lại nhé! Cữ ${scheduledTime} đã được ${targetDose.completedByName} cho bé uống rồi — không cho uống trùng 2 lần!`,
+      };
+    }
+
+    const actorName = user?.fullName || 'Mẹ Thảo Vy';
+    setActiveMedicalRecord((prev) => ({
+      ...prev,
+      todayDoseSchedule: prev.todayDoseSchedule.map((d) =>
+        d.scheduledTime === scheduledTime
+          ? {
+              ...d,
+              isCompleted: true,
+              completedByName: actorName,
+              completedAt: new Date().toISOString(),
+            }
+          : d,
+      ),
+    }));
+
+    return {
+      alreadyTaken: false,
+      message: `${actorName} vừa tick hoàn thành cữ ${scheduledTime}. Đã báo ngay sang máy Ba Gia Bảo!`,
+    };
+  };
+
+  const replyThreeDayFollowUp = async (replyNote: string) => {
+    setActiveMedicalRecord((prev) => ({
+      ...prev,
+      followUpCheck: prev.followUpCheck
+        ? {
+            ...prev.followUpCheck,
+            ownerReplyNote: replyNote,
+            repliedAt: new Date().toISOString(),
+          }
+        : null,
+    }));
+  };
+
+  const sendRemoteHotelTreat = async (treatName: string, priceVnd: number): Promise<string> => {
+    setActiveHotelSession((prev) => ({
+      ...prev,
+      remoteTreatsSent: [
+        { treatName, priceVnd, sentAt: new Date().toISOString() },
+        ...prev.remoteTreatsSent,
+      ],
+    }));
+    return `🥫 Đã gửi ngay "${treatName}" vào phòng ${activeHotelSession.cageCode} cho bé ${activeHotelSession.petName}!`;
   };
 
   return (
@@ -667,6 +826,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         spaServices: DEMO_SPA_SERVICES,
         lookbookStyles: DEMO_LOOKBOOK_STYLES,
         activeSpaAppointment,
+        triageFlows: DEMO_TRIAGE_FLOWS,
+        activeMedicalRecord,
+        activeHotelSession,
+        vaccinationsList,
         loginCustomer,
         registerCustomer,
         logoutCustomer,
@@ -679,6 +842,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         confirmSpaPreCheckOneTap,
         cycleLiveSpaStagePreview,
         shareReportCardAndEarnCoins,
+        triggerEmergencySos,
+        tickFamilyMedicationDose,
+        replyThreeDayFollowUp,
+        sendRemoteHotelTreat,
       }}
     >
       {children}

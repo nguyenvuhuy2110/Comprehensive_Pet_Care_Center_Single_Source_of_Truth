@@ -62,6 +62,20 @@ export default function CustomerHomeTab() {
             onPress={() => router.push('/(tabs)/pets')}
             style={{ marginTop: 12 }}
           />
+          <JellyPawButton
+            variant="berrySos"
+            emoji="🚨"
+            label="Đọc Vị Triệu Chứng 30s & Cấp Cứu SOS"
+            onPress={() => router.push('/(tabs)/vet-care')}
+            style={{ marginTop: 8 }}
+          />
+          <JellyPawButton
+            variant="mint"
+            emoji="🦆"
+            label="Góc Âm Thanh Gọi Boss & Nhạc Đi Xe"
+            onPress={() => router.push('/(tabs)/soundboard')}
+            style={{ marginTop: 8 }}
+          />
         </ChubbyCard>
 
         {/* Tiến trình Live Spa 5 Bước Dấu Chân */}
