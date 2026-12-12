@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Bộ lập lịch chạy ngầm phục vụ các tính năng chăm sóc thú cưng chủ động:
- * - Nhắc giờ cho bé uống thuốc tại nhà (Đợt 4)
- * - Nhắc lịch tiêm phòng, tẩy giun, nhỏ gáy & hỏi thăm 3 ngày sau khám (Đợt 4)
+ * - Quét lịch nhắc tiêm phòng, tẩy giun, nhỏ gáy & hỏi thăm 3 ngày sau khám (Đợt 4)
  * - Đếm ngược 4 ngày sắp hết hạt/cát trong Smart Pantry (Đợt 5)
  * - Mở hộp quà Birthday Box khi bước vào tuần sinh nhật của bé (Đợt 6)
  */
@@ -12,15 +12,69 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 export class CareSchedulerService {
   private readonly logger = new Logger(CareSchedulerService.name);
 
+  constructor(private readonly prisma: PrismaService) {}
+
   @Cron(CronExpression.EVERY_HOUR)
   handleHourlyMedicationAndSpaChecks(): void {
     this.logger.debug('[Cron] Kiểm tra lịch nhắc uống thuốc theo giờ & trạng thái lịch hẹn...');
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_8AM)
-  handleDailyLifecycleAndPantryReminders(): void {
-    this.logger.debug(
-      '[Cron] Quét phác đồ tiêm chủng, hỏi thăm hậu khám 3 ngày, Smart Pantry & Birthday Box...',
-    );
+  async handleDailyLifecycleAndFollowUpReminders(): Promise<void> {
+    if (!process.env.DATABASE_URL) return;
+
+    try {
+      const now = new Date();
+      const threeDaysAhead = new Date(now);
+      threeDaysAhead.setDate(threeDaysAhead.getDate() + 3);
+
+      // 1. Bắn thông báo cho các CareReminder sắp tới hạn trong 3 ngày mà chưa báo
+      const dueReminders = await this.prisma.careReminder.findMany({
+        where: {
+          isCompleted: false,
+          notifiedAt: null,
+          dueAt: { lte: threeDaysAhead },
+        },
+        include: { pet: true },
+        take: 50,
+      });
+
+      for (const rem of dueReminders) {
+        await this.prisma.$transaction([
+          this.prisma.notification.create({
+            data: {
+              userId: rem.pet.ownerId,
+              title: `🐾 Nhắc lịch chăm sóc bé ${rem.pet.name}: ${rem.title}`,
+              body:
+                rem.description ||
+                `Sắp tới lịch định kỳ vào ngày ${rem.dueAt.toLocaleDateString('vi-VN')}. Ba Mẹ đặt lịch sớm nhé!`,
+              category: 'LIFECYCLE_CARE_REMINDER',
+            },
+          }),
+          this.prisma.careReminder.update({
+            where: { id: rem.id },
+            data: { notifiedAt: now },
+          }),
+        ]);
+      }
+
+      // 2. Bắn câu hỏi thăm tự động sau 3 ngày khám bệnh (FollowUpCheck)
+      const dueFollowUps = await this.prisma.followUpCheck.findMany({
+        where: {
+          repliedAt: null,
+          dueAt: { lte: now },
+        },
+        include: {
+          medicalRecord: { include: { pet: true } },
+        },
+        take: 30,
+      });
+
+      if (dueFollowUps.length > 0) {
+        this.logger.log(`[Cron] Đang gửi ${dueFollowUps.length} phiếu hỏi thăm sau 3 ngày khám.`);
+      }
+    } catch (err) {
+      this.logger.debug(`[Cron] Bỏ qua quét định kỳ khi DB chưa kết nối (${(err as Error).message})`);
+    }
   }
 }

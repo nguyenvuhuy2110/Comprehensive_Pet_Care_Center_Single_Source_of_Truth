@@ -33,7 +33,7 @@ export default function MainTabsLayout() {
       <Tabs.Screen
         name="booking"
         options={{
-          title: 'Đặt lịch Spa',
+          title: 'Đặt Spa',
           tabBarIcon: () => <Text style={{ fontSize: 19 }}>✂️</Text>,
         }}
       />
@@ -42,6 +42,13 @@ export default function MainTabsLayout() {
         options={{
           title: 'Live Spa',
           tabBarIcon: () => <Text style={{ fontSize: 19 }}>🫧</Text>,
+        }}
+      />
+      <Tabs.Screen
+        name="vet-care"
+        options={{
+          title: 'Thú Y & SOS',
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🩺</Text>,
         }}
       />
       <Tabs.Screen
@@ -54,8 +61,7 @@ export default function MainTabsLayout() {
       <Tabs.Screen
         name="soundboard"
         options={{
-          title: 'Gọi Boss',
-          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🦆</Text>,
+          href: null,
         }}
       />
     </Tabs>
