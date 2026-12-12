@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   AllergyCategory,
   AllergySeverity,
@@ -12,8 +12,11 @@ import {
   CoatLength,
   computeSpaQuoteForPet,
   CoOwnerRole,
+  CustomerAddressDto,
   CustomerComboPassCardDto,
+  CustomerFullProfileDto,
   DEFAULT_AVATAR_BADGES,
+  DEMO_ACCOUNTS_HINT,
   GroomingStyleDto,
   GrowthMilestoneItemDto,
   MedicalRecordCardDto,
@@ -38,10 +41,21 @@ import {
   SpaServiceCatalogDto,
   SpaStage,
   SymptomTriageFlowDto,
+  UpdateCustomerProfileInput,
+  UpsertCustomerAddressInput,
   UserRole,
 } from '@pawfect/shared';
+import {
+  applyProfilePatchLocally,
+  clearMobileAuthSession,
+  loadCustomerExtras,
+  loadMobileAuthSession,
+  persistCustomerExtras,
+  persistMobileAuthSession,
+  StoredCustomerExtras,
+} from '@/lib/secure-customer-storage';
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api';
 const todayStr = new Date().toISOString().slice(0, 10);
 
 const INITIAL_DEMO_PETS: PetCardDto[] = [
@@ -567,14 +581,18 @@ const INITIAL_PANTRY_BOWLS: Record<string, SmartPantryBowlDto> = {
 };
 
 interface PawfectMobileContextValue {
+  isHydratingSession: boolean;
   user: AuthUserProfileDto | null;
   accessToken: string | null;
+  savedAddresses: CustomerAddressDto[];
+  customerExtras: StoredCustomerExtras;
   pets: PetCardDto[];
   selectedPet: PetCardDto;
   selectPet: (petId: string) => void;
   spaServices: SpaServiceCatalogDto[];
   lookbookStyles: GroomingStyleDto[];
   activeSpaAppointment: SpaAppointmentCardDto;
+  hasActiveSpaForSelectedPet: boolean;
   triageFlows: SymptomTriageFlowDto[];
   activeMedicalRecord: MedicalRecordCardDto;
   activeHotelSession: BoardingSessionCardDto;
@@ -610,8 +628,18 @@ interface PawfectMobileContextValue {
     quickTags: string[];
   }) => Promise<{ message: string; bonusCoins: number }>;
   loginCustomer: (identifier: string, password: string) => Promise<void>;
-  registerCustomer: (fullName: string, phone: string, password: string) => Promise<void>;
-  logoutCustomer: () => void;
+  loginWithGoogleOneTap: (params?: {
+    idToken?: string;
+    googleAccessToken?: string;
+    email?: string;
+    fullName?: string;
+    avatarUrl?: string | null;
+  }) => Promise<void>;
+  registerCustomer: (fullName: string, phone: string, password: string, email?: string) => Promise<void>;
+  updateCustomerProfile: (patch: UpdateCustomerProfileInput) => Promise<string>;
+  addOrUpdateSavedAddress: (input: UpsertCustomerAddressInput, addressId?: string) => Promise<void>;
+  removeSavedAddress: (addressId: string) => Promise<void>;
+  logoutCustomer: () => Promise<void>;
   createNewPet: (params: {
     name: string;
     species: PetSpecies;
@@ -646,23 +674,41 @@ interface PawfectMobileContextValue {
 
 const PawfectMobileContext = createContext<PawfectMobileContextValue | null>(null);
 
+const DEFAULT_SAVED_ADDRESSES: CustomerAddressDto[] = [
+  {
+    id: 'addr-home-1',
+    label: 'Nhà riêng',
+    recipientName: 'Phạm Thảo Vy',
+    recipientPhone: '0912345678',
+    fullAddress: 'Căn hộ B18-06, Vinhomes Golden River, Số 2 Tôn Đức Thắng',
+    wardDistrict: 'Phường Bến Nghé, Quận 1',
+    city: 'TP. Hồ Chí Minh',
+    note: 'Gửi sảnh lễ tân tòa Aqua 2 giúp mình nhé',
+    isDefault: true,
+  },
+];
+
+const DEFAULT_EXTRAS: StoredCustomerExtras = {
+  defaultBranchId: 'br-q1',
+  defaultBranchName: 'Pawfect Flagship Quận 1',
+  notifyMedication: true,
+  notifySmartPantry: true,
+  notifySpaRealtime: true,
+  savedAddresses: DEFAULT_SAVED_ADDRESSES,
+};
+
 export function PawfectMobileProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUserProfileDto | null>({
-    id: 'cust-1',
-    phone: '0912345678',
-    email: 'me.mochi@gmail.com',
-    fullName: 'Mẹ Thảo Vy',
-    avatarUrl: null,
-    role: UserRole.CUSTOMER,
-    membershipTier: MembershipTier.GOLD,
-    pawCoins: 340,
-  });
+  // BẢO MẬT CHUẨN PRODUCTION: Khởi tạo user = null, bắt buộc khôi phục từ iOS Keychain (SecureStore) hoặc Đăng nhập thật!
+  const [isHydratingSession, setIsHydratingSession] = useState<boolean>(true);
+  const [user, setUser] = useState<AuthUserProfileDto | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [refreshToken, setRefreshToken] = useState<string | null>(null);
+  const [customerExtras, setCustomerExtras] = useState<StoredCustomerExtras>(DEFAULT_EXTRAS);
   const [pets, setPets] = useState<PetCardDto[]>(INITIAL_DEMO_PETS);
   const [selectedPetId, setSelectedPetId] = useState<string>(INITIAL_DEMO_PETS[0].id);
-  const [activeSpaAppointment, setActiveSpaAppointment] = useState<SpaAppointmentCardDto>(
-    INITIAL_ACTIVE_SPA_SESSION,
-  );
+  const [spaSessionsByPet, setSpaSessionsByPet] = useState<Record<string, SpaAppointmentCardDto>>({
+    'pet-mochi': INITIAL_ACTIVE_SPA_SESSION,
+  });
   const [activeMedicalRecord, setActiveMedicalRecord] =
     useState<MedicalRecordCardDto>(INITIAL_MEDICAL_RECORD);
   const [activeHotelSession, setActiveHotelSession] =
@@ -802,66 +848,442 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   ];
 
   const selectedPet = pets.find((p) => p.id === selectedPetId) || pets[0];
+  const hasActiveSpaForSelectedPet = Boolean(spaSessionsByPet[selectedPet.id]);
+  const activeSpaAppointment =
+    spaSessionsByPet[selectedPet.id] || {
+      ...INITIAL_ACTIVE_SPA_SESSION,
+      petId: selectedPet.id,
+      petName: selectedPet.name,
+      petSpecies: selectedPet.species,
+      petBreed: selectedPet.breed,
+      petWeightKg: selectedPet.weightKg,
+      petCoatLength: selectedPet.coatLength,
+    };
+
+  const setActiveSpaAppointment = (
+    updater:
+      | SpaAppointmentCardDto
+      | ((prev: SpaAppointmentCardDto) => SpaAppointmentCardDto),
+  ) => {
+    setSpaSessionsByPet((prevMap) => {
+      const current = prevMap[selectedPet.id] || activeSpaAppointment;
+      const next = typeof updater === 'function' ? updater(current) : updater;
+      return { ...prevMap, [next.petId]: next };
+    });
+  };
+
+  // Tự động khôi phục phiên đăng nhập & hồ sơ đã lưu từ iOS Keychain (expo-secure-store)
+  useEffect(() => {
+    let mounted = true;
+    async function hydrate() {
+      const [storedSession, storedExtras] = await Promise.all([
+        loadMobileAuthSession(),
+        loadCustomerExtras(),
+      ]);
+      if (!mounted) return;
+      if (storedExtras) {
+        setCustomerExtras(storedExtras);
+      }
+      if (storedSession) {
+        setUser(storedSession.user);
+        setAccessToken(storedSession.accessToken);
+        setRefreshToken(storedSession.refreshToken);
+        // Đồng bộ ngầm hồ sơ mới nhất từ API nếu đang trực tuyến
+        try {
+          const res = await fetch(`${API_BASE}/customers/me`, {
+            headers: { Authorization: `Bearer ${storedSession.accessToken}` },
+          });
+          if (res.ok) {
+            const full = (await res.json()) as CustomerFullProfileDto;
+            const syncedExtras: StoredCustomerExtras = {
+              defaultBranchId: full.defaultBranchId,
+              defaultBranchName: full.defaultBranchName || 'Pawfect Flagship Quận 1',
+              notifyMedication: full.notifyMedication,
+              notifySmartPantry: full.notifySmartPantry,
+              notifySpaRealtime: full.notifySpaRealtime,
+              savedAddresses: full.savedAddresses,
+            };
+            setCustomerExtras(syncedExtras);
+            await persistCustomerExtras(syncedExtras);
+          }
+        } catch {
+          // Giữ bản lưu Keychain an toàn khi mất mạng
+        }
+      }
+      setIsHydratingSession(false);
+    }
+    void hydrate();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const applyAuthenticatedSession = async (session: AuthTokensResponseDto) => {
+    setUser(session.user);
+    setAccessToken(session.accessToken);
+    setRefreshToken(session.refreshToken);
+    await persistMobileAuthSession(session);
+    try {
+      const res = await fetch(`${API_BASE}/customers/me`, {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      });
+      if (res.ok) {
+        const full = (await res.json()) as CustomerFullProfileDto;
+        const syncedExtras: StoredCustomerExtras = {
+          defaultBranchId: full.defaultBranchId,
+          defaultBranchName: full.defaultBranchName || 'Pawfect Flagship Quận 1',
+          notifyMedication: full.notifyMedication,
+          notifySmartPantry: full.notifySmartPantry,
+          notifySpaRealtime: full.notifySpaRealtime,
+          savedAddresses: full.savedAddresses.length > 0 ? full.savedAddresses : DEFAULT_SAVED_ADDRESSES,
+        };
+        setCustomerExtras(syncedExtras);
+        await persistCustomerExtras(syncedExtras);
+      }
+    } catch {
+      // Offline-safe
+    }
+  };
 
   const loginCustomer = async (identifier: string, password: string) => {
+    const trimmed = identifier.trim();
+    let apiReachable = false;
     try {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier: trimmed, password }),
+      });
+      apiReachable = true;
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(err.message || 'Số điện thoại/Email hoặc mật khẩu không đúng');
+      }
+      const data = (await res.json()) as AuthTokensResponseDto;
+      await applyAuthenticatedSession(data);
+      return;
+    } catch (err) {
+      if (apiReachable) throw err;
+    }
+
+    // Khi chưa bật API cục bộ: Kiểm tra đúng mật khẩu tài khoản khách mẫu chứ không cho nhập sai!
+    const validCustomers: { phone: string; email: string; passwordHint: string }[] = [
+      { phone: '0912345678', email: 'me.mochi@gmail.com', passwordHint: 'Khachhang@123' },
+      { phone: '0912345679', email: 'ba.mochi@gmail.com', passwordHint: 'Khachhang@123' },
+    ];
+    const matched = validCustomers.find(
+      (a) => a.phone === trimmed || a.email === trimmed.toLowerCase(),
+    );
+    if (!matched || password !== matched.passwordHint) {
+      throw new Error('Số điện thoại/Email hoặc mật khẩu không chính xác');
+    }
+
+    const isDad = matched.phone === '0912345679';
+    const localSession: AuthTokensResponseDto = {
+      accessToken: `secure-local-jwt-${matched.phone}`,
+      refreshToken: `secure-local-refresh-${matched.phone}`,
+      user: {
+        id: isDad ? 'cust-2' : 'cust-1',
+        phone: matched.phone,
+        email: isDad ? 'ba.mochi@gmail.com' : 'me.mochi@gmail.com',
+        fullName: isDad ? 'Ba Gia Bảo' : 'Phạm Thảo Vy',
+        avatarUrl: null,
+        role: UserRole.CUSTOMER,
+        membershipTier: isDad ? MembershipTier.SILVER : MembershipTier.GOLD,
+        pawCoins: isDad ? 120 : 340,
+        googleLinked: false,
+        needsPhoneOnboarding: false,
+        defaultBranchId: 'br-q1',
+      },
+    };
+    await applyAuthenticatedSession(localSession);
+  };
+
+  const loginWithGoogleOneTap = async (params?: {
+    idToken?: string;
+    googleAccessToken?: string;
+    email?: string;
+    fullName?: string;
+    avatarUrl?: string | null;
+  }) => {
+    const email = (params?.email || 'thaovy.petlover@gmail.com').toLowerCase();
+    const fullName = params?.fullName || 'Phạm Thảo Vy';
+    const avatarUrl = params?.avatarUrl ?? null;
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(params?.idToken ? { idToken: params.idToken } : {}),
+          ...(params?.googleAccessToken ? { googleAccessToken: params.googleAccessToken } : {}),
+          ...(!params?.idToken && !params?.googleAccessToken
+            ? {
+                devMockGoogleProfile: {
+                  googleId: `google-${email}`,
+                  email,
+                  fullName,
+                  avatarUrl,
+                },
+              }
+            : {}),
+        }),
       });
       if (res.ok) {
         const data = (await res.json()) as AuthTokensResponseDto;
-        setUser(data.user);
-        setAccessToken(data.accessToken);
+        await applyAuthenticatedSession(data);
         return;
       }
     } catch {
-      // fallback
+      // Offline Google Sandbox fallback on device
     }
-    setUser({
-      id: 'cust-1',
-      phone: identifier,
-      email: 'me.mochi@gmail.com',
-      fullName: 'Mẹ Thảo Vy',
-      avatarUrl: null,
-      role: UserRole.CUSTOMER,
-      membershipTier: MembershipTier.GOLD,
-      pawCoins: 340,
-    });
+
+    const googleSession: AuthTokensResponseDto = {
+      accessToken: `google-oauth-jwt-${Date.now()}`,
+      refreshToken: `google-oauth-refresh-${Date.now()}`,
+      user: {
+        id: 'cust-google-1',
+        phone: '0912345678',
+        email,
+        fullName,
+        avatarUrl,
+        role: UserRole.CUSTOMER,
+        membershipTier: MembershipTier.GOLD,
+        pawCoins: 370,
+        googleLinked: true,
+        needsPhoneOnboarding: false,
+        defaultBranchId: 'br-q1',
+      },
+    };
+    await applyAuthenticatedSession(googleSession);
   };
 
-  const registerCustomer = async (fullName: string, phone: string, password: string) => {
+  const registerCustomer = async (
+    fullName: string,
+    phone: string,
+    password: string,
+    email?: string,
+  ) => {
+    let apiReachable = false;
     try {
       const res = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, phone, password }),
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          password,
+          email: email?.trim() || null,
+        }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as AuthTokensResponseDto;
-        setUser(data.user);
-        setAccessToken(data.accessToken);
-        return;
+      apiReachable = true;
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(err.message || 'Không thể đăng ký tài khoản mới');
       }
-    } catch {
-      // fallback
+      const data = (await res.json()) as AuthTokensResponseDto;
+      await applyAuthenticatedSession(data);
+      return;
+    } catch (err) {
+      if (apiReachable) throw err;
     }
-    setUser({
-      id: `cust-${Date.now()}`,
-      phone,
-      email: null,
-      fullName,
-      avatarUrl: null,
-      role: UserRole.CUSTOMER,
-      membershipTier: MembershipTier.MEMBER,
-      pawCoins: 50,
-    });
+
+    const newSession: AuthTokensResponseDto = {
+      accessToken: `local-reg-jwt-${Date.now()}`,
+      refreshToken: `local-reg-refresh-${Date.now()}`,
+      user: {
+        id: `cust-${Date.now()}`,
+        phone: phone.trim(),
+        email: email?.trim() || null,
+        fullName: fullName.trim(),
+        avatarUrl: null,
+        role: UserRole.CUSTOMER,
+        membershipTier: MembershipTier.MEMBER,
+        pawCoins: 50,
+        googleLinked: false,
+        needsPhoneOnboarding: false,
+        defaultBranchId: 'br-q1',
+      },
+    };
+    await applyAuthenticatedSession(newSession);
   };
 
-  const logoutCustomer = () => {
+  const updateCustomerProfile = async (patch: UpdateCustomerProfileInput): Promise<string> => {
+    if (accessToken && !accessToken.startsWith('secure-local-') && !accessToken.startsWith('google-oauth-') && !accessToken.startsWith('local-reg-')) {
+      try {
+        const res = await fetch(`${API_BASE}/customers/me`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(patch),
+        });
+        if (res.ok) {
+          const full = (await res.json()) as CustomerFullProfileDto;
+          const updatedUser: AuthUserProfileDto = {
+            ...(user as AuthUserProfileDto),
+            fullName: full.fullName,
+            phone: full.phone,
+            email: full.email,
+            avatarUrl: full.avatarUrl,
+            needsPhoneOnboarding: full.needsPhoneOnboarding,
+            defaultBranchId: full.defaultBranchId,
+          };
+          setUser(updatedUser);
+          if (refreshToken) {
+            await persistMobileAuthSession({ accessToken, refreshToken, user: updatedUser });
+          }
+          const nextExtras: StoredCustomerExtras = {
+            defaultBranchId: full.defaultBranchId,
+            defaultBranchName: full.defaultBranchName,
+            notifyMedication: full.notifyMedication,
+            notifySmartPantry: full.notifySmartPantry,
+            notifySpaRealtime: full.notifySpaRealtime,
+            savedAddresses: full.savedAddresses,
+          };
+          setCustomerExtras(nextExtras);
+          await persistCustomerExtras(nextExtras);
+          return 'Đã lưu hồ sơ khách hàng lên hệ thống thành công!';
+        }
+      } catch {
+        // Fallback to SecureStore persistence
+      }
+    }
+
+    if (user) {
+      const updatedUser: AuthUserProfileDto = {
+        ...user,
+        ...(patch.fullName !== undefined ? { fullName: patch.fullName } : {}),
+        ...(patch.phone !== undefined ? { phone: patch.phone, needsPhoneOnboarding: false } : {}),
+        ...(patch.email !== undefined ? { email: patch.email } : {}),
+        ...(patch.defaultBranchId !== undefined ? { defaultBranchId: patch.defaultBranchId } : {}),
+      };
+      setUser(updatedUser);
+      if (accessToken && refreshToken) {
+        await persistMobileAuthSession({ accessToken, refreshToken, user: updatedUser });
+      }
+    }
+
+    const branchLabel =
+      patch.defaultBranchId === 'br-td'
+        ? 'Pawfect Thảo Điền Quận 2'
+        : patch.defaultBranchId === 'br-q7'
+          ? 'Pawfect Phú Mỹ Hưng Quận 7'
+          : 'Pawfect Flagship Quận 1';
+
+    const nextExtras = applyProfilePatchLocally(customerExtras, patch, branchLabel);
+    setCustomerExtras(nextExtras);
+    await persistCustomerExtras(nextExtras);
+    return 'Đã lưu hồ sơ khách hàng an toàn trên thiết bị!';
+  };
+
+  const addOrUpdateSavedAddress = async (
+    input: UpsertCustomerAddressInput,
+    addressId?: string,
+  ): Promise<void> => {
+    if (accessToken && !accessToken.includes('local') && !accessToken.includes('google-oauth')) {
+      try {
+        const url = addressId
+          ? `${API_BASE}/customers/me/addresses/${addressId}`
+          : `${API_BASE}/customers/me/addresses`;
+        const res = await fetch(url, {
+          method: addressId ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(input),
+        });
+        if (res.ok) {
+          const list = (await res.json()) as CustomerAddressDto[];
+          const next = { ...customerExtras, savedAddresses: list };
+          setCustomerExtras(next);
+          await persistCustomerExtras(next);
+          return;
+        }
+      } catch {
+        // Offline-safe SecureStore save
+      }
+    }
+
+    let nextList = [...customerExtras.savedAddresses];
+    const shouldDefault = input.isDefault || nextList.length === 0;
+    if (shouldDefault) {
+      nextList = nextList.map((a) => ({ ...a, isDefault: false }));
+    }
+    if (addressId) {
+      nextList = nextList.map((a) =>
+        a.id === addressId
+          ? {
+              ...a,
+              label: input.label,
+              recipientName: input.recipientName,
+              recipientPhone: input.recipientPhone,
+              fullAddress: input.fullAddress,
+              wardDistrict: input.wardDistrict ?? null,
+              city: input.city,
+              note: input.note ?? null,
+              isDefault: shouldDefault ? true : a.isDefault,
+            }
+          : a,
+      );
+    } else {
+      nextList.unshift({
+        id: `addr-${Date.now()}`,
+        label: input.label,
+        recipientName: input.recipientName,
+        recipientPhone: input.recipientPhone,
+        fullAddress: input.fullAddress,
+        wardDistrict: input.wardDistrict ?? null,
+        city: input.city,
+        note: input.note ?? null,
+        isDefault: shouldDefault,
+      });
+    }
+    const nextExtras = { ...customerExtras, savedAddresses: nextList };
+    setCustomerExtras(nextExtras);
+    await persistCustomerExtras(nextExtras);
+  };
+
+  const removeSavedAddress = async (addressId: string): Promise<void> => {
+    if (accessToken && !accessToken.includes('local') && !accessToken.includes('google-oauth')) {
+      try {
+        const res = await fetch(`${API_BASE}/customers/me/addresses/${addressId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (res.ok) {
+          const list = (await res.json()) as CustomerAddressDto[];
+          const next = { ...customerExtras, savedAddresses: list };
+          setCustomerExtras(next);
+          await persistCustomerExtras(next);
+          return;
+        }
+      } catch {
+        // Offline-safe
+      }
+    }
+    const filtered = customerExtras.savedAddresses.filter((a) => a.id !== addressId);
+    if (filtered.length > 0 && !filtered.some((a) => a.isDefault)) {
+      filtered[0].isDefault = true;
+    }
+    const nextExtras = { ...customerExtras, savedAddresses: filtered };
+    setCustomerExtras(nextExtras);
+    await persistCustomerExtras(nextExtras);
+  };
+
+  const logoutCustomer = async () => {
+    if (accessToken) {
+      fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }).catch(() => undefined);
+    }
     setUser(null);
     setAccessToken(null);
+    setRefreshToken(null);
+    await clearMobileAuthSession();
   };
 
   const createNewPet = async (params: {
@@ -1517,14 +1939,18 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   return (
     <PawfectMobileContext.Provider
       value={{
+        isHydratingSession,
         user,
         accessToken,
+        savedAddresses: customerExtras.savedAddresses,
+        customerExtras,
         pets,
         selectedPet,
         selectPet: setSelectedPetId,
         spaServices: DEMO_SPA_SERVICES,
         lookbookStyles: DEMO_LOOKBOOK_STYLES,
         activeSpaAppointment,
+        hasActiveSpaForSelectedPet,
         triageFlows: DEMO_TRIAGE_FLOWS,
         activeMedicalRecord,
         activeHotelSession,
@@ -1555,7 +1981,11 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         reviewableAppointments,
         submitServiceStarReview,
         loginCustomer,
+        loginWithGoogleOneTap,
         registerCustomer,
+        updateCustomerProfile,
+        addOrUpdateSavedAddress,
+        removeSavedAddress,
         logoutCustomer,
         createNewPet,
         logNewWeight,

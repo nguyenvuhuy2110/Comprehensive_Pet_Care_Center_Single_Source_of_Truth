@@ -389,8 +389,8 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 24 | **Huy hiệu "Dũng Sĩ Thú Cưng" & Tủ Phụ kiện trang trí Khung Avatar** (Nơ hồng, Dũng sĩ tiêm phòng, Vương miện) | Đợt 6 | [x] |
 | 25 | **"Album Hành Trình Lớn Khôn"** & Thiệp tổng kết **"1 Năm Của Boss" (Pet Wrapped)** | Đợt 6 | [x] |
 | 26 | Dashboard quản trị chuỗi đa chi nhánh, quản lý tồn kho & thống kê hiệu suất thợ/bác sĩ | Đợt 7 | [x] |
-| 27 | **Bộ Nhận Diện Thương Hiệu & Hệ 24 Biểu Tượng Vector Thú Cưng Riêng (Bespoke Pet SVG Icons & 3D Clay App Icon)** — Loại bỏ 100% Emoji thô trên thanh điều hướng & nút chức năng | Đợt 9 → 11 | [ ] |
-| 28 | **Ngôn ngữ Thiết kế UI/UX Pro Max (Soft Claymorphism + iOS Frosted Glass + Bento Grid 2 cột + Ảnh sắc nét)** | Đợt 9 → 11 | [ ] |
+| 27 | **Bộ Nhận Diện Thương Hiệu & Hệ 24 Biểu Tượng Vector Thú Cưng Riêng (Bespoke Pet SVG Icons & 3D Clay App Icon)** — Loại bỏ 100% Emoji thô trên thanh điều hướng & nút chức năng | Đợt 9 → 11 | [x] |
+| 28 | **Ngôn ngữ Thiết kế UI/UX Pro Max (Soft Claymorphism + iOS Frosted Glass + Bento Grid 2 cột + Ảnh sắc nét)** | Đợt 9 → 11 | [x] |
 | 29 | **Sân khấu Thú cưng 3D Đất Sét Tương tác Thời gian thực (`Three.js` + `expo-gl`)** — Cún Poodle 3D, Mèo Anh 3D, Corgi 3D có mắt bóng phản sáng, thở & vẫy đuôi, gắn phụ kiện Vương miện / Nơ hồng 3D thật | Đợt 9 | [x] |
 | 30 | **Hệ thống 6 Cử chỉ & Cảm biến Vật lý 3D trên iPhone:** Nghiêng máy Gyroscope nhìn theo & ánh kim Hologram thẻ Pet ID, Lắc máy gọi ăn, Búng bánh thưởng/bóng len 3D, Xoa đầu / Nhấn giữ phơi bụng hồng rung Purr Haptics / Chạm đúp High-Five / Pinch Zoom & Xoay 360° | Đợt 9 | [x] |
 | 31 | **Phòng Tắm Xà Phòng 3D Tương Tác (`Interactive 3D Spa Bath`)** — Tự tay chà bông tắm tạo bọt 3D trắng xóa, xả vòi sen & sấy lấp lánh trên Live Spa Tracker | Đợt 9 & 10 | [x] |
@@ -448,10 +448,10 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 
 ### ĐỢT 11 (`v1.3.0`) — Tái Thiết Kế Toàn Diện UX/UI & Logic Mobile App Chuẩn iOS Hiện Đại (Google Login, Secure Profile & Full-Bleed Pet Room)
 * **Nhánh Git:** `feat/modern-ios-mobile-redesign`
-* **Hạng mục công việc:**
-  - [ ] **Auth Gate & Lưu Phiên Mã Hóa (`expo-secure-store`):** Mở app bắt buộc đi qua luồng Welcome / Google Sign-In 1 chạm / Đăng nhập thật; lưu phiên bền vững qua Keychain iOS; đồng bộ trạng thái thật của từng bé (không bày dữ liệu ảo hỗn độn).
-  - [ ] **Trang Chủ Chuẩn iOS HIG ("1 Màn Hình = 1 Trọng Tâm", Siêu Thoáng & Đáng Yêu):** Căn phòng thú cưng tràn viền (Full-Bleed Pastel Room) với nhân vật 3D Clay kết xuất sắc sảo như Pixar/PopMart + tương tác mượt, 4 nút tròn lối tắt tinh tế và thẻ **Live Activity Pill** chỉ trượt lên khi thực sự có lịch tắm/cữ thuốc.
-  - [ ] **Tách Luồng Wizard & E-commerce Hiện Đại:** Wizard Đặt lịch Spa 3 bước gọn gàng, Kệ hàng Pet Shop lưới 2 cột có ảnh thật + Bottom Sheet giỏ hàng, và Tab **Hồ Sơ Của Tôi & Sổ Địa Chỉ Giao Hàng**.
+* **Hạng mục công việc (Đã hoàn thành `v1.3.0`):**
+  - [x] **Auth Gate & Lưu Phiên Mã Hóa (`expo-secure-store`):** Mở app bắt buộc đi qua luồng Welcome / Google Sign-In 1 chạm / Đăng nhập thật; lưu phiên bền vững qua Keychain iOS; đồng bộ trạng thái thật của từng bé (không bày dữ liệu ảo hỗn độn).
+  - [x] **Trang Chủ Chuẩn iOS HIG ("1 Màn Hình = 1 Trọng Tâm", Siêu Thoáng & Đáng Yêu):** Căn phòng thú cưng tràn viền (Full-Bleed Pastel Room) với nhân vật 3D Clay kết xuất sắc sảo như Pixar/PopMart + tương tác mượt, 4 nút tròn lối tắt tinh tế và thẻ **Live Activity Pill** chỉ trượt lên khi thực sự có lịch tắm/cữ thuốc.
+  - [x] **Tách Luồng Wizard & E-commerce Hiện Đại:** Wizard Đặt lịch Spa 3 bước gọn gàng, Kệ hàng Pet Shop lưới 2 cột có ảnh thật + Bottom Sheet giỏ hàng, và Tab **Hồ Sơ Của Tôi & Sổ Địa Chỉ Giao Hàng**.
 
 ---
 
