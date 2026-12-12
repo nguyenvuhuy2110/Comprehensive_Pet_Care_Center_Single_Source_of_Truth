@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #fffbf5;
+  color: #4a3728;
+  font-family: var(--font-jakarta), sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+button {
+  font-family: var(--font-nunito), sans-serif;
+}
