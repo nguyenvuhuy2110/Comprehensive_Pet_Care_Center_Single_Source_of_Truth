@@ -261,17 +261,17 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/vet-medical-records`
 * **Mục tiêu:** Số hóa toàn diện phòng khám thú y và khu lưu chuồng nội trú: từ cấp cứu SOS khẩn cấp, khám & kê đơn nhắc giờ uống thuốc tại nhà, phác đồ nhắc tiêm theo tuổi đến nhật ký video lưu chuồng mỗi ngày.
 
-#### Hạng mục công việc
-- [ ] **Backend (`apps/api`):**
+#### Hạng mục công việc (Đã hoàn thành `v0.4.0`)
+- [x] **Backend (`apps/api`):**
   - Module `VetClinic`: Đặt lịch khám bệnh/tiêm phòng; lưu `MedicalRecord` (triệu chứng, nhiệt độ, cân nặng lúc khám, chẩn đoán, ảnh X-quang/xét nghiệm).
   - Module `Prescriptions`: Bác sĩ kê đơn thuốc chi tiết (sáng/trưa/tối, trước/sau ăn, số ngày) → Tự sinh danh sách lịch nhắc uống thuốc **đồng bộ thời gian thực giữa các thành viên gia đình** (ghi rõ ai vừa cho uống cữ sáng để không cho uống trùng 2 lần) + gắn danh sách **Sản phẩm/Thức ăn y tế bác sĩ khuyên dùng**; tự động tạo phiếu **Hỏi thăm sau 3 ngày (`FollowUpCheck`)**.
   - Module `LifecycleCare & Triage`: Phác đồ tự động tính lịch nhắc tiêm vaccine nhắc lại, tẩy giun 3 tháng, nhỏ gáy 1 tháng, tầm soát tuổi già; API cây quyết định **Trắc nghiệm 30 giây "Đọc Vị Triệu Chứng" (Đèn Xanh / Vàng / Đỏ)** điều hướng chuẩn xác sang Đặt lịch khám hoặc Báo động SOS.
   - Module `EmergencySOS`: Khách bấm nút SOS → Phát sự kiện Socket.IO còi báo khẩn cấp lên màn hình Lễ tân & Bác sĩ chi nhánh gần nhất kèm tóm tắt bệnh sử/dị ứng thuốc của bé.
   - Module `PetHotel`: Đặt phòng lưu trú theo ngày; nhân viên đăng `BoardingDiary` (clip ngắn/ảnh, mức độ ăn uống, vệ sinh, tâm trạng) + API cho chủ bấm mua thêm súp thưởng/đồ chơi phục vụ ngay tại chuồng.
-- [ ] **Web Quản trị (`apps/admin`):**
+- [x] **Web Quản trị (`apps/admin`):**
   - **Màn hình Phòng khám Bác sĩ:** Hàng đợi bệnh nhân, banner cảnh báo đỏ kèm âm báo khi có ca **SOS đang trên đường tới**, form nhập bệnh án nhanh, kê đơn thuốc mẫu, hẹn ngày tái khám/tiêm mũi kế tiếp, xem ảnh phản hồi sau 3 ngày của khách.
   - **Màn hình Quản lý Lưu chuồng:** Sơ đồ chuồng trống/đang ở, cập nhật nhật ký ăn ngủ hàng ngày và nhận yêu cầu "thưởng thêm đồ ăn tại chuồng".
-- [ ] **Mobile App (`apps/mobile`):**
+- [x] **Mobile App (`apps/mobile`):**
   - Trợ lý **Trắc nghiệm 30 giây "Đọc Vị Triệu Chứng Lúc Nửa Đêm"** có minh họa dễ thương trả kết quả Đèn Giao Thông Y Tế + Nút đỏ **Cấp cứu SOS tỏa sóng Radar mềm** + **Cẩm nang sơ cứu 60 giây** (hoạt động cả khi mạng yếu).
   - Sổ sức khỏe & Tiêm chủng điện tử trong hồ sơ bé.
   - Màn hình **Đơn thuốc tương tác đồng bộ gia đình**: Tick hoàn thành từng cữ thuốc (hiện rõ *"Mẹ đã cho uống lúc 08:05"* + hoạt ảnh thú cưng nhảy cẫng khen ngợi), gửi ảnh vết thương phản hồi cho bác sĩ sau khám.
@@ -366,7 +366,7 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 1 | Giao diện chuẩn **Pawfect Pastel & Warm Cream** (Nền kem sữa, chữ nâu cacao, hồng đệm chân, font tròn `Nunito`, thẻ Căn cước Pet ID & minh họa thú cưng xuyên suốt) | Đợt 1 → 8 | [ ] |
 | 2 | **Hệ thống 10 Hoạt ảnh Thú cưng 60fps** (Nút nảy Jelly Paw, Loading dấu chân bước đi, Mascot thức/ngủ theo giờ, Lật thẻ Pet ID 3D, Bong bóng tắm/Sao lấp lánh, Kéo trượt Before/After, Đóng dấu chân Cộp!, Mưa xương thưởng & Mở hộp quà sinh nhật) | Đợt 1 → 6 | [ ] |
 | 3 | Hồ sơ thú cưng trung tâm (Pet ID) + Biểu đồ cân nặng + Khai báo dị ứng | Đợt 2 | [x] |
-| 4 | **Chế độ "Ba Mẹ Cùng Chăm" (Đồng sở hữu gia đình)** — cùng nhận thông báo Spa, quét QR đón bé & chống cho uống thuốc trùng liều | Đợt 2 & 4 | [ ] |
+| 4 | **Chế độ "Ba Mẹ Cùng Chăm" (Đồng sở hữu gia đình)** — cùng nhận thông báo Spa, quét QR đón bé & chống cho uống thuốc trùng liều | Đợt 2 & 4 | [x] |
 | 5 | **Tiện ích "Âm thanh Gọi Boss nhìn Camera"** (tiếng vịt chít chít, lắc hạt) & **Nhạc tần số êm dịu dỗ thú cưng đi xe** | Đợt 2 | [x] |
 | 6 | Vòng cổ QR chống thất lạc (Trang quét công khai + gửi vị trí GPS cho chủ) | Đợt 2 | [x] |
 | 7 | Ghi chú an toàn nội bộ cho nhân viên (ẩn với khách, đồng bộ toàn chuỗi) | Đợt 2 | [x] |
@@ -375,11 +375,11 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 10 | Thư viện mẫu lông Lookbook & Lưu "Công thức cắt riêng của bé" cho các lần sau | Đợt 3 | [x] |
 | 11 | Theo dõi tiến trình Spa 5 bước dấu chân `🐾` Realtime + Ảnh ghép Before/After dán khung sticker | Đợt 3 | [x] |
 | 12 | **"Phiếu Bé Ngoan Đi Spa"** đóng dấu bông hoa hồng sau mỗi buổi tắm tỉa (Share khoe mạng xã hội 1 chạm) | Đợt 3 | [x] |
-| 13 | Đơn thuốc tương tác nhắc giờ cho uống thuốc tại nhà (đồng bộ cả nhà) + Hỏi thăm kèm ảnh sau 3 ngày | Đợt 4 | [ ] |
-| 14 | Phác đồ tự động nhắc tiêm chủng, tẩy giun, nhỏ gáy, tầm soát tuổi già theo ngày sinh | Đợt 4 | [ ] |
-| 15 | **Trắc nghiệm 30 giây "Đọc Vị Triệu Chứng Lúc Nửa Đêm"** (Đèn Giao Thông Xanh / Vàng / Đỏ) | Đợt 4 | [ ] |
-| 16 | Nút Cấp cứu SOS báo động tới phòng khám gần nhất + Cẩm nang sơ cứu 60 giây | Đợt 4 | [ ] |
-| 17 | Nhật ký lưu chuồng hàng ngày (Pet Hotel Diary) + Mua thêm súp thưởng tại chuồng từ xa | Đợt 4 | [ ] |
+| 13 | Đơn thuốc tương tác nhắc giờ cho uống thuốc tại nhà (đồng bộ cả nhà) + Hỏi thăm kèm ảnh sau 3 ngày | Đợt 4 | [x] |
+| 14 | Phác đồ tự động nhắc tiêm chủng, tẩy giun, nhỏ gáy, tầm soát tuổi già theo ngày sinh | Đợt 4 | [x] |
+| 15 | **Trắc nghiệm 30 giây "Đọc Vị Triệu Chứng Lúc Nửa Đêm"** (Đèn Giao Thông Xanh / Vàng / Đỏ) | Đợt 4 | [x] |
+| 16 | Nút Cấp cứu SOS báo động tới phòng khám gần nhất + Cẩm nang sơ cứu 60 giây | Đợt 4 | [x] |
+| 17 | Nhật ký lưu chuồng hàng ngày (Pet Hotel Diary) + Mua thêm súp thưởng tại chuồng từ xa | Đợt 4 | [x] |
 | 18 | Bộ lọc sản phẩm An toàn / Cảnh báo đỏ dị ứng / Nhãn xanh Mint "Bác sĩ khuyên dùng" | Đợt 5 | [ ] |
 | 19 | Gợi ý "Tiện tay gom đơn nhận tại quầy" ngay trong lúc khách đang chờ bé tắm Spa | Đợt 5 | [ ] |
 | 20 | Smart Pantry — Minh họa bát ăn vơi dần & đếm ngược ngày sắp hết hạt/cát để nhắc đặt lại | Đợt 5 | [ ] |
