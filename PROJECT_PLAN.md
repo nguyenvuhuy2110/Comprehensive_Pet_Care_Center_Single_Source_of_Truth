@@ -239,18 +239,18 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `feat/spa-booking-tracker`
 * **Mục tiêu:** Đưa toàn bộ trải nghiệm Spa & Grooming khác biệt nhất lên hệ thống: tự tính giá & thời lượng theo cân nặng, chọn mẫu lông Lookbook, biên bản kiểm tra da/lông trước tắm và theo dõi tiến trình 5 bước trực tiếp kèm khung ảnh Before/After.
 
-#### Hạng mục công việc
-- [ ] **Backend (`apps/api`):**
+#### Hạng mục công việc (Đã hoàn thành `v0.3.0`)
+- [x] **Backend (`apps/api`):**
   - Module `SpaCatalog`: Quản lý dịch vụ tắm, vệ sinh, cắt tỉa, nhuộm, sục Ozone; cấu hình bảng giá & số phút thực hiện theo `Loài + Mức cân nặng + Độ dài lông`; quản lý thư viện `GroomingStyle` (Lookbook).
   - Thuật toán kiểm tra khung giờ trống thông minh: Dựa trên thời lượng dự kiến của bé (VD: Poodle 4kg = 60 phút, Alaska 35kg = 180 phút) đối chiếu với số bồn/số thợ Groomer trực tại chi nhánh.
   - Quy trình thực hiện Spa tại tiệm:
     1. **Biên bản 30s trước Spa (`SpaPreCheck`):** Thợ tick tình trạng lông rối/vết xước cũ/ve rận/nấm tai + đính kèm ảnh → gửi thông báo cho khách xác nhận 1 chạm trên App (và nút tạo nhanh phiếu chuyển khám Bác sĩ nếu phát hiện bệnh da liễu).
     2. **WebSocket / Realtime `SpaTrackingStep`:** Cập nhật 5 bước (*Đã tiếp nhận → Đang tắm thảo dược → Đang sấy & chải bung → Đang cắt tỉa tạo kiểu → Hoàn tất chờ đón*) + tải ảnh **Before / After**.
     3. Lưu **Công thức cắt riêng của bé (`PetGroomingFormula`)** và phát hành **"Phiếu Bé Ngoan Đi Spa" (`SpaReportCard` — chọn nhanh 5 giây điểm hợp tác tắm, dũng cảm sấy, mùi hương & lời khen của Groomer)** gửi về máy cả gia đình chủ nuôi.
-- [ ] **Web Quản trị (`apps/admin`):**
+- [x] **Web Quản trị (`apps/admin`):**
   - Lịch hẹn dạng Calendar cho Lễ tân (kéo thả, lọc theo chi nhánh/thợ).
   - **Màn hình Kanban Tác nghiệp Phòng Spa** (tối ưu cho iPad): Xem ghi chú an toàn + công thức cắt cũ của bé, lập biên bản Pre-check 30s, bấm chuyển bước tắm/sấy/cắt, tải ảnh Before/After & bấm cấp **"Phiếu Bé Ngoan"** 1 chạm.
-- [ ] **Mobile App (`apps/mobile`):**
+- [x] **Mobile App (`apps/mobile`):**
   - Luồng Đặt lịch Spa: Chọn chi nhánh → Chọn bé → Xem giá tự động minh bạch → Chọn kiểu lông từ **Lookbook** (hoặc chọn *"Cắt theo công thức lần trước"*) → Chọn chuyên viên & khung giờ.
   - Màn hình xác nhận Biên bản kiểm tra trước Spa.
   - Màn hình **Live Spa Tracker** với **thanh tiến trình 5 dấu chân `🐾` nhún nhảy**, hoạt ảnh **bong bóng xà phòng bay lên / gió sấy / sao lấp lánh `✨`** + **Thanh kéo trượt bàn chân mèo so sánh ảnh Before/After** + Thiệp **"Phiếu Bé Ngoan Đi Spa"** đóng dấu bông hoa hồng dễ thương để Share lên Story Facebook/TikTok nhận xu thưởng.
@@ -370,11 +370,11 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 5 | **Tiện ích "Âm thanh Gọi Boss nhìn Camera"** (tiếng vịt chít chít, lắc hạt) & **Nhạc tần số êm dịu dỗ thú cưng đi xe** | Đợt 2 | [x] |
 | 6 | Vòng cổ QR chống thất lạc (Trang quét công khai + gửi vị trí GPS cho chủ) | Đợt 2 | [x] |
 | 7 | Ghi chú an toàn nội bộ cho nhân viên (ẩn với khách, đồng bộ toàn chuỗi) | Đợt 2 | [x] |
-| 8 | Tự động tính giá & thời lượng chiếm bồn Spa theo Loài + Cân nặng + Độ dài lông | Đợt 3 | [ ] |
-| 9 | Biên bản chụp ảnh kiểm tra da/lông 30 giây trước khi Spa & chuyển khám Thú y nhanh | Đợt 3 | [ ] |
-| 10 | Thư viện mẫu lông Lookbook & Lưu "Công thức cắt riêng của bé" cho các lần sau | Đợt 3 | [ ] |
-| 11 | Theo dõi tiến trình Spa 5 bước dấu chân `🐾` Realtime + Ảnh ghép Before/After dán khung sticker | Đợt 3 | [ ] |
-| 12 | **"Phiếu Bé Ngoan Đi Spa"** đóng dấu bông hoa hồng sau mỗi buổi tắm tỉa (Share khoe mạng xã hội 1 chạm) | Đợt 3 | [ ] |
+| 8 | Tự động tính giá & thời lượng chiếm bồn Spa theo Loài + Cân nặng + Độ dài lông | Đợt 3 | [x] |
+| 9 | Biên bản chụp ảnh kiểm tra da/lông 30 giây trước khi Spa & chuyển khám Thú y nhanh | Đợt 3 | [x] |
+| 10 | Thư viện mẫu lông Lookbook & Lưu "Công thức cắt riêng của bé" cho các lần sau | Đợt 3 | [x] |
+| 11 | Theo dõi tiến trình Spa 5 bước dấu chân `🐾` Realtime + Ảnh ghép Before/After dán khung sticker | Đợt 3 | [x] |
+| 12 | **"Phiếu Bé Ngoan Đi Spa"** đóng dấu bông hoa hồng sau mỗi buổi tắm tỉa (Share khoe mạng xã hội 1 chạm) | Đợt 3 | [x] |
 | 13 | Đơn thuốc tương tác nhắc giờ cho uống thuốc tại nhà (đồng bộ cả nhà) + Hỏi thăm kèm ảnh sau 3 ngày | Đợt 4 | [ ] |
 | 14 | Phác đồ tự động nhắc tiêm chủng, tẩy giun, nhỏ gáy, tầm soát tuổi già theo ngày sinh | Đợt 4 | [ ] |
 | 15 | **Trắc nghiệm 30 giây "Đọc Vị Triệu Chứng Lúc Nửa Đêm"** (Đèn Giao Thông Xanh / Vàng / Đỏ) | Đợt 4 | [ ] |

@@ -13,12 +13,12 @@ export default function MainTabsLayout() {
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: PAWFECT_THEME.colors.borderBiscuit,
-          height: 66,
+          height: 68,
           paddingBottom: 8,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: '800',
         },
       }}
@@ -27,21 +27,35 @@ export default function MainTabsLayout() {
         name="index"
         options={{
           title: 'Trang chủ',
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🏠</Text>,
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🏠</Text>,
+        }}
+      />
+      <Tabs.Screen
+        name="booking"
+        options={{
+          title: 'Đặt lịch Spa',
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>✂️</Text>,
+        }}
+      />
+      <Tabs.Screen
+        name="spa-tracker"
+        options={{
+          title: 'Live Spa',
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🫧</Text>,
         }}
       />
       <Tabs.Screen
         name="pets"
         options={{
           title: 'Thú cưng ID',
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🪪</Text>,
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🪪</Text>,
         }}
       />
       <Tabs.Screen
         name="soundboard"
         options={{
           title: 'Gọi Boss',
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🦆</Text>,
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🦆</Text>,
         }}
       />
     </Tabs>

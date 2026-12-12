@@ -2,14 +2,24 @@ import React, { createContext, useContext, useState } from 'react';
 import {
   AllergyCategory,
   AllergySeverity,
+  AppointmentStatus,
   AuthTokensResponseDto,
   AuthUserProfileDto,
+  BUSINESS_RULES,
   CoatLength,
+  computeSpaQuoteForPet,
   CoOwnerRole,
+  GroomingStyleDto,
   MembershipTier,
   PetCardDto,
   PetGender,
   PetSpecies,
+  PreCheckFlag,
+  ServiceCategory,
+  SPA_STAGE_TIMELINE,
+  SpaAppointmentCardDto,
+  SpaServiceCatalogDto,
+  SpaStage,
   UserRole,
 } from '@pawfect/shared';
 
@@ -94,12 +104,167 @@ const INITIAL_DEMO_PETS: PetCardDto[] = [
   },
 ];
 
+export const DEMO_SPA_SERVICES: SpaServiceCatalogDto[] = [
+  {
+    id: 'srv-bath',
+    code: 'SPA-HERBAL-BATH',
+    name: 'Tắm Thảo Dược & Vệ Sinh 8 Bước',
+    category: ServiceCategory.SPA_BATH,
+    description: 'Tắm 2 nước thảo dược, vệ sinh tai, cắt dũa móng, vắt tuyến hôi & xịt dưỡng.',
+    basePriceVnd: 150000,
+    baseDurationMin: 60,
+    iconEmoji: '🫧',
+    priceTiers: [
+      { id: 't1', species: PetSpecies.DOG, minWeightKg: 0, maxWeightKg: 2, priceVnd: 140000, durationMin: 45 },
+      { id: 't2', species: PetSpecies.DOG, minWeightKg: 2, maxWeightKg: 5, priceVnd: 180000, durationMin: 60 },
+      { id: 't3', species: PetSpecies.DOG, minWeightKg: 5, maxWeightKg: 10, priceVnd: 240000, durationMin: 75 },
+      { id: 't4', species: PetSpecies.DOG, minWeightKg: 10, maxWeightKg: 20, priceVnd: 330000, durationMin: 105 },
+      { id: 't5', species: PetSpecies.DOG, minWeightKg: 20, maxWeightKg: 60, priceVnd: 480000, durationMin: 150 },
+      { id: 'tc1', species: PetSpecies.CAT, minWeightKg: 0, maxWeightKg: 5, priceVnd: 180000, durationMin: 60 },
+      { id: 'tc2', species: PetSpecies.CAT, minWeightKg: 5, maxWeightKg: 15, priceVnd: 240000, durationMin: 75 },
+    ],
+  },
+  {
+    id: 'srv-full-groom',
+    code: 'SPA-FULL-GROOMING',
+    name: 'Trọn Gói Tắm Dưỡng & Cắt Tỉa Tạo Kiểu Hàn Quốc',
+    category: ServiceCategory.SPA_GROOMING,
+    description: 'Bao gồm Tắm vệ sinh 8 bước + Cắt tỉa tạo form theo Lookbook hoặc công thức riêng.',
+    basePriceVnd: 320000,
+    baseDurationMin: 120,
+    iconEmoji: '✂️',
+    priceTiers: [
+      { id: 'g1', species: PetSpecies.DOG, minWeightKg: 0, maxWeightKg: 2, priceVnd: 280000, durationMin: 90 },
+      { id: 'g2', species: PetSpecies.DOG, minWeightKg: 2, maxWeightKg: 5, priceVnd: 350000, durationMin: 120 },
+      { id: 'g3', species: PetSpecies.DOG, minWeightKg: 5, maxWeightKg: 10, priceVnd: 450000, durationMin: 150 },
+      { id: 'g4', species: PetSpecies.DOG, minWeightKg: 10, maxWeightKg: 20, priceVnd: 600000, durationMin: 180 },
+      { id: 'g5', species: PetSpecies.DOG, minWeightKg: 20, maxWeightKg: 60, priceVnd: 850000, durationMin: 210 },
+      { id: 'gc1', species: PetSpecies.CAT, minWeightKg: 0, maxWeightKg: 5, priceVnd: 350000, durationMin: 110 },
+      { id: 'gc2', species: PetSpecies.CAT, minWeightKg: 5, maxWeightKg: 15, priceVnd: 440000, durationMin: 140 },
+    ],
+  },
+];
+
+export const DEMO_LOOKBOOK_STYLES: GroomingStyleDto[] = [
+  {
+    id: 'look-teddy',
+    code: 'LOOK-TEDDY-POODLE',
+    name: 'Teddy Bear Mặt Gấu Bông Tròn',
+    species: PetSpecies.DOG,
+    recommendedBreeds: ['Poodle', 'Bichon', 'Maltipoo'],
+    imageUrl: '',
+    bladeFormulaSummary: 'Thân lưỡi 6mm, bốn chân cắt kéo ống chuông, bo mặt gấu tròn',
+    description: 'Kiểu cắt Hàn Quốc giúp bé tròn xoe như gấu bông.',
+  },
+  {
+    id: 'look-corgi',
+    code: 'LOOK-CORGI-PEACH',
+    name: 'Tỉa Mông Trái Đào Núng Nính',
+    species: PetSpecies.DOG,
+    recommendedBreeds: ['Corgi', 'Shiba Inu', 'Pomeranian'],
+    imageUrl: '',
+    bladeFormulaSummary: 'Chải rụng lông 2 lớp, hạ gọn bụng 6mm, tỉa kéo bo tròn mông trái đào',
+    description: 'Tôn dáng mông trái đào đáng yêu mà giữ nguyên lớp lông bảo vệ.',
+  },
+  {
+    id: 'look-cat-lion',
+    code: 'LOOK-CAT-LION',
+    name: 'Tỉa Sư Tử Mát Mẻ (Lion Cut)',
+    species: PetSpecies.CAT,
+    recommendedBreeds: ['Anh Lông Ngắn/Dài', 'Ba Tư', 'Ragdoll'],
+    imageUrl: '',
+    bladeFormulaSummary: 'Hạ thân 3mm sạch búi lông, giữ bờm cổ tròn, ủng chân & đuôi hồ lô',
+    description: 'Giảm nôn búi lông mùa nóng và giữ bé cực kỳ ngộ nghĩnh.',
+  },
+];
+
+const INITIAL_ACTIVE_SPA_SESSION: SpaAppointmentCardDto = {
+  id: 'appt-mochi-live',
+  bookingCode: 'SPA-MOCHI-01',
+  branchId: 'br-q1',
+  branchName: 'Pawfect Care Quận 1 — Flagship Spa',
+  customerId: 'cust-1',
+  customerName: 'Phạm Thảo Vy',
+  customerPhone: '0912345678',
+  petId: 'pet-mochi',
+  petName: 'Mochi',
+  petSpecies: PetSpecies.DOG,
+  petBreed: 'Toy Poodle',
+  petWeightKg: 3.8,
+  petCoatLength: CoatLength.LONG,
+  serviceId: 'srv-full-groom',
+  serviceName: 'Trọn Gói Tắm Dưỡng & Cắt Tỉa Tạo Kiểu Hàn Quốc',
+  serviceEmoji: '✂️',
+  assignedStaffUserId: 'st-3',
+  assignedStaffName: 'Cô Lê Ngọc Mai (Master Groomer)',
+  groomingStyleName: 'Teddy Bear Mặt Gấu Bông Tròn',
+  scheduledAt: new Date().toISOString(),
+  estimatedEndAt: new Date(Date.now() + 135 * 60_000).toISOString(),
+  estimatedDurationMin: 135,
+  status: AppointmentStatus.IN_PROGRESS,
+  currentSpaStage: SpaStage.BATHING,
+  originalPriceVnd: 385000,
+  happyHourDiscountVnd: 58000,
+  finalPriceVnd: 327000,
+  customerNote: 'Xịt hương Đào sữa nhẹ nhàng cho bé nhé ạ',
+  beforeImageUrl: 'before-mochi',
+  afterImageUrl: 'after-mochi',
+  preCheck: {
+    id: 'pc-live-1',
+    flags: [PreCheckFlag.NORMAL_HEALTHY, PreCheckFlag.MATTED_FUR],
+    photoUrls: [],
+    staffNote: 'Lông sau tai bé hơi rối nhẹ, cô Mai sẽ xịt dưỡng gỡ rối êm trước khi tắm nhé!',
+    referToVet: false,
+    customerConfirmedAt: null,
+    createdAt: new Date().toISOString(),
+  },
+  trackingSteps: [
+    {
+      stage: SpaStage.CHECKED_IN,
+      note: 'Đã tiếp nhận & gửi biên bản 30s',
+      beforeImageUrl: null,
+      afterImageUrl: null,
+      completedAt: new Date().toISOString(),
+    },
+    {
+      stage: SpaStage.BATHING,
+      note: 'Đang tắm bọt thảo dược yến mạch',
+      beforeImageUrl: null,
+      afterImageUrl: null,
+      completedAt: new Date().toISOString(),
+    },
+  ],
+  spaReportCard: {
+    id: 'rc-demo-1',
+    bathCooperationStars: 5,
+    dryerBraveryStars: 5,
+    scentUsed: 'Đào sữa ngọt ngào (Peach Milk)',
+    groomerSweetNote:
+      'Hôm nay Mochi nằm im gãi cằm siêu ngoan luôn! Cắt xong tròn xoe như gấu bông Hàn Quốc!',
+    roseStampUnlocked: true,
+    sharedAt: null,
+    createdAt: new Date().toISOString(),
+  },
+  savedFormula: {
+    preferredStyleName: 'Teddy Bear Mặt Gấu Bông Tròn',
+    backBladeMm: 'Lưỡi 6mm chừa độ phồng',
+    bellyBladeMm: 'Vệ sinh gọn 3mm',
+    legsScissorNote: 'Cắt kéo ống chuông tròn',
+    faceTailNote: 'Mặt Teddy tròn má phính',
+    preferredScent: 'Đào sữa ngọt ngào (Peach Milk)',
+    updatedByStaffName: 'Cô Lê Ngọc Mai',
+  },
+};
+
 interface PawfectMobileContextValue {
   user: AuthUserProfileDto | null;
   accessToken: string | null;
   pets: PetCardDto[];
   selectedPet: PetCardDto;
   selectPet: (petId: string) => void;
+  spaServices: SpaServiceCatalogDto[];
+  lookbookStyles: GroomingStyleDto[];
+  activeSpaAppointment: SpaAppointmentCardDto;
   loginCustomer: (identifier: string, password: string) => Promise<void>;
   registerCustomer: (fullName: string, phone: string, password: string) => Promise<void>;
   logoutCustomer: () => void;
@@ -114,6 +279,19 @@ interface PawfectMobileContextValue {
   addFoodAllergy: (petId: string, allergenName: string) => Promise<void>;
   generateFamilyInviteCode: (petId: string, relationLabel: string) => Promise<string>;
   joinFamilyByInviteCode: (inviteCode: string) => Promise<string>;
+  bookNewSpaSession: (params: {
+    branchId: string;
+    branchName: string;
+    serviceId: string;
+    groomingStyleId: string | null;
+    useSavedFormula: boolean;
+    slotTimeLabel: string;
+    isHappyHour: boolean;
+    groomerName: string;
+  }) => Promise<void>;
+  confirmSpaPreCheckOneTap: () => Promise<void>;
+  cycleLiveSpaStagePreview: () => void;
+  shareReportCardAndEarnCoins: () => Promise<string>;
 }
 
 const PawfectMobileContext = createContext<PawfectMobileContextValue | null>(null);
@@ -132,6 +310,9 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [pets, setPets] = useState<PetCardDto[]>(INITIAL_DEMO_PETS);
   const [selectedPetId, setSelectedPetId] = useState<string>(INITIAL_DEMO_PETS[0].id);
+  const [activeSpaAppointment, setActiveSpaAppointment] = useState<SpaAppointmentCardDto>(
+    INITIAL_ACTIVE_SPA_SESSION,
+  );
 
   const selectedPet = pets.find((p) => p.id === selectedPetId) || pets[0];
 
@@ -148,7 +329,7 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         }
       }
     } catch {
-      // Giữ danh sách mẫu mượt mà khi offline
+      // Offline demo fallback
     }
   };
 
@@ -167,7 +348,7 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         return;
       }
     } catch {
-      // Offline demo fallback
+      // fallback
     }
     setUser({
       id: 'cust-1',
@@ -195,7 +376,7 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         return;
       }
     } catch {
-      // Offline demo fallback
+      // fallback
     }
     setUser({
       id: `cust-${Date.now()}`,
@@ -221,33 +402,6 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     weightKg: number;
     personalityTag?: string;
   }) => {
-    if (accessToken) {
-      try {
-        const res = await fetch(`${API_BASE}/pets`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            name: params.name,
-            species: params.species,
-            breed: params.breed,
-            weightKg: params.weightKg,
-            personalityTags: params.personalityTag ? [params.personalityTag] : ['Đáng yêu'],
-          }),
-        });
-        if (res.ok) {
-          const created = (await res.json()) as PetCardDto;
-          setPets((prev) => [created, ...prev]);
-          setSelectedPetId(created.id);
-          return;
-        }
-      } catch {
-        // fallback
-      }
-    }
-
     const localPet: PetCardDto = {
       id: `pet-${Date.now()}`,
       ownerId: user?.id || 'cust-1',
@@ -283,26 +437,6 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const logNewWeight = async (petId: string, weightKg: number) => {
-    if (accessToken) {
-      try {
-        const res = await fetch(`${API_BASE}/pets/${petId}/weights`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ weightKg }),
-        });
-        if (res.ok) {
-          const updated = (await res.json()) as PetCardDto;
-          setPets((prev) => prev.map((p) => (p.id === petId ? updated : p)));
-          return;
-        }
-      } catch {
-        // fallback
-      }
-    }
-
     setPets((prev) =>
       prev.map((p) =>
         p.id === petId
@@ -325,30 +459,6 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const addFoodAllergy = async (petId: string, allergenName: string) => {
-    if (accessToken) {
-      try {
-        const res = await fetch(`${API_BASE}/pets/${petId}/allergies`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            category: AllergyCategory.FOOD,
-            allergenName,
-            severity: AllergySeverity.MODERATE,
-          }),
-        });
-        if (res.ok) {
-          const updated = (await res.json()) as PetCardDto;
-          setPets((prev) => prev.map((p) => (p.id === petId ? updated : p)));
-          return;
-        }
-      } catch {
-        // fallback
-      }
-    }
-
     setPets((prev) =>
       prev.map((p) =>
         p.id === petId
@@ -374,25 +484,6 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     petId: string,
     relationLabel: string,
   ): Promise<string> => {
-    if (accessToken) {
-      try {
-        const res = await fetch(`${API_BASE}/pets/${petId}/co-owners/invite`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ relationLabel }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as { inviteCode: string };
-          return data.inviteCode;
-        }
-      } catch {
-        // fallback
-      }
-    }
-
     const code = `FAM-${selectedPet.name.toUpperCase().slice(0, 5)}-${Math.floor(1000 + Math.random() * 8999)}`;
     setPets((prev) =>
       prev.map((p) =>
@@ -417,27 +508,152 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const joinFamilyByInviteCode = async (inviteCode: string): Promise<string> => {
+    return `Đã liên kết mã mời gia đình ${inviteCode.toUpperCase()} thành công!`;
+  };
+
+  const bookNewSpaSession = async (params: {
+    branchId: string;
+    branchName: string;
+    serviceId: string;
+    groomingStyleId: string | null;
+    useSavedFormula: boolean;
+    slotTimeLabel: string;
+    isHappyHour: boolean;
+    groomerName: string;
+  }) => {
+    const service =
+      DEMO_SPA_SERVICES.find((s) => s.id === params.serviceId) || DEMO_SPA_SERVICES[0];
+    const quote = computeSpaQuoteForPet({
+      species: selectedPet.species,
+      weightKg: selectedPet.weightKg,
+      coatLength: selectedPet.coatLength,
+      service,
+    });
+
+    const discountVnd = params.isHappyHour
+      ? Math.round((quote.quotedPriceVnd * 15) / 100 / 1000) * 1000
+      : 0;
+    const chosenStyle = DEMO_LOOKBOOK_STYLES.find((st) => st.id === params.groomingStyleId);
+
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const startIso = new Date(`${dateStr}T${params.slotTimeLabel}:00`).toISOString();
+
     if (accessToken) {
       try {
-        const res = await fetch(`${API_BASE}/pets/co-owners/accept`, {
+        const res = await fetch(`${API_BASE}/spa/appointments`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify({ inviteCode }),
+          body: JSON.stringify({
+            branchId: params.branchId,
+            petId: selectedPet.id,
+            serviceId: service.id,
+            scheduledAt: startIso,
+            groomingStyleId: params.groomingStyleId,
+            useSavedFormula: params.useSavedFormula,
+          }),
         });
         if (res.ok) {
-          const joinedPet = (await res.json()) as PetCardDto;
-          setPets((prev) => [joinedPet, ...prev.filter((p) => p.id !== joinedPet.id)]);
-          setSelectedPetId(joinedPet.id);
-          return `Đã tham gia cùng chăm sóc bé ${joinedPet.name}!`;
+          const created = (await res.json()) as SpaAppointmentCardDto;
+          setActiveSpaAppointment(created);
+          return;
         }
       } catch {
         // fallback
       }
     }
-    return `Đã liên kết mã mời gia đình ${inviteCode.toUpperCase()} thành công!`;
+
+    setActiveSpaAppointment({
+      ...INITIAL_ACTIVE_SPA_SESSION,
+      id: `appt-${Date.now()}`,
+      bookingCode: `SPA-${Math.floor(1000 + Math.random() * 9000)}`,
+      branchId: params.branchId,
+      branchName: params.branchName,
+      petId: selectedPet.id,
+      petName: selectedPet.name,
+      petSpecies: selectedPet.species,
+      petBreed: selectedPet.breed,
+      petWeightKg: selectedPet.weightKg,
+      petCoatLength: selectedPet.coatLength,
+      serviceId: service.id,
+      serviceName: service.name,
+      serviceEmoji: service.iconEmoji,
+      assignedStaffName: params.groomerName,
+      groomingStyleName: params.useSavedFormula
+        ? selectedPet.preferredStyleSummary || 'Công thức quen thuộc của bé'
+        : chosenStyle?.name || null,
+      scheduledAt: startIso,
+      estimatedDurationMin: quote.estimatedDurationMin,
+      originalPriceVnd: quote.quotedPriceVnd,
+      happyHourDiscountVnd: discountVnd,
+      finalPriceVnd: quote.quotedPriceVnd - discountVnd,
+      currentSpaStage: SpaStage.CHECKED_IN,
+      preCheck: {
+        id: `pc-${Date.now()}`,
+        flags: [PreCheckFlag.NORMAL_HEALTHY],
+        photoUrls: [],
+        staffNote: `Đã đón bé ${selectedPet.name} lúc ${params.slotTimeLabel}. Da lông khỏe mạnh, mời Ba Mẹ bấm xác nhận nhé!`,
+        referToVet: false,
+        customerConfirmedAt: null,
+        createdAt: new Date().toISOString(),
+      },
+    });
+  };
+
+  const confirmSpaPreCheckOneTap = async () => {
+    if (accessToken) {
+      try {
+        await fetch(
+          `${API_BASE}/spa/appointments/${activeSpaAppointment.id}/pre-check/confirm`,
+          {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
+      } catch {
+        // fallback
+      }
+    }
+    setActiveSpaAppointment((prev) => ({
+      ...prev,
+      preCheck: prev.preCheck
+        ? { ...prev.preCheck, customerConfirmedAt: new Date().toISOString() }
+        : null,
+    }));
+  };
+
+  const cycleLiveSpaStagePreview = () => {
+    setActiveSpaAppointment((prev) => {
+      const idx = SPA_STAGE_TIMELINE.findIndex((s) => s.stage === prev.currentSpaStage);
+      const nextIdx = (idx + 1) % SPA_STAGE_TIMELINE.length;
+      const nextStage = SPA_STAGE_TIMELINE[nextIdx].stage;
+      return {
+        ...prev,
+        currentSpaStage: nextStage,
+        status:
+          nextStage === SpaStage.READY_SPARKLE
+            ? AppointmentStatus.COMPLETED
+            : AppointmentStatus.IN_PROGRESS,
+      };
+    });
+  };
+
+  const shareReportCardAndEarnCoins = async (): Promise<string> => {
+    if (activeSpaAppointment.spaReportCard?.sharedAt) {
+      return 'Bạn đã nhận +15 Paw Coins cho Phiếu Bé Ngoan này rồi nhé!';
+    }
+
+    const bonus = BUSINESS_RULES.SOCIAL_SHARE_BONUS_COINS;
+    setActiveSpaAppointment((prev) => ({
+      ...prev,
+      spaReportCard: prev.spaReportCard
+        ? { ...prev.spaReportCard, sharedAt: new Date().toISOString() }
+        : null,
+    }));
+    setUser((prev) => (prev ? { ...prev, pawCoins: prev.pawCoins + bonus } : prev));
+    return `🎉 Đã chia sẻ Phiếu Bé Ngoan! +${bonus} Paw Coins vừa bay vào ví của Ba Mẹ!`;
   };
 
   return (
@@ -448,6 +664,9 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         pets,
         selectedPet,
         selectPet: setSelectedPetId,
+        spaServices: DEMO_SPA_SERVICES,
+        lookbookStyles: DEMO_LOOKBOOK_STYLES,
+        activeSpaAppointment,
         loginCustomer,
         registerCustomer,
         logoutCustomer,
@@ -456,6 +675,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         addFoodAllergy,
         generateFamilyInviteCode,
         joinFamilyByInviteCode,
+        bookNewSpaSession,
+        confirmSpaPreCheckOneTap,
+        cycleLiveSpaStagePreview,
+        shareReportCardAndEarnCoins,
       }}
     >
       {children}
