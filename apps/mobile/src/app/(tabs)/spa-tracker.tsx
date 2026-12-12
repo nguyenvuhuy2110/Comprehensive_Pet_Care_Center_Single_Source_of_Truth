@@ -177,6 +177,21 @@ export default function LiveSpaTrackerTab() {
             )}
           </>
         )}
+
+        {/* 5. ĐÁNH GIÁ SAO & NHẬN XÉT CHO CHUYÊN VIÊN GROOMER / BÁC SĨ */}
+        <ChubbyCard>
+          <Text style={styles.cardTitle}>⭐ Đánh Giá Chuyên Viên Spa &amp; Nhận +5 Paw Coins</Text>
+          <Text style={styles.metaText}>
+            Hài lòng với tay nghề của {activeSpaAppointment.assignedStaffName || 'Chuyên viên Spa'}?
+            Gửi đánh giá sao xác thực để ghi nhận KPI cho thợ và nhận thêm xu xương thưởng nhé!
+          </Text>
+          <JellyPawButton
+            emoji="🌟"
+            label="Chấm Sao & Viết Nhận Xét Ngay"
+            onPress={() => router.push('/(tabs)/notifications')}
+            style={{ marginTop: 10 }}
+          />
+        </ChubbyCard>
       </ScrollView>
     </SafeAreaView>
   );
