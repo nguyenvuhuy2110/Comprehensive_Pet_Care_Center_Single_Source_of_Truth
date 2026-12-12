@@ -2,23 +2,27 @@
   "expo": {
     "name": "Pawfect Care",
     "slug": "pawfect-care-center",
-    "version": "1.0.0",
-    "runtimeVersion": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": "1.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "pawfectcare",
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./assets/splash-art.png",
+      "resizeMode": "contain",
       "backgroundColor": "#FFFBF5"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "vn.pawfectcare.mobile",
-      "buildNumber": "1"
+      "buildNumber": "2"
     },
     "android": {
       "package": "vn.pawfectcare.mobile",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#FFEAE5"
       }
     },

@@ -389,3 +389,54 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 24 | **Huy hiệu "Dũng Sĩ Thú Cưng" & Tủ Phụ kiện trang trí Khung Avatar** (Nơ hồng, Dũng sĩ tiêm phòng, Vương miện) | Đợt 6 | [x] |
 | 25 | **"Album Hành Trình Lớn Khôn"** & Thiệp tổng kết **"1 Năm Của Boss" (Pet Wrapped)** | Đợt 6 | [x] |
 | 26 | Dashboard quản trị chuỗi đa chi nhánh, quản lý tồn kho & thống kê hiệu suất thợ/bác sĩ | Đợt 7 | [x] |
+| 27 | **Bộ Nhận Diện Thương Hiệu & Hệ 24 Biểu Tượng Vector Thú Cưng Riêng (Bespoke Pet SVG Icons & 3D Clay App Icon)** — Loại bỏ 100% Emoji thô trên thanh điều hướng & nút chức năng | Đợt 9 → 11 | [ ] |
+| 28 | **Ngôn ngữ Thiết kế UI/UX Pro Max (Soft Claymorphism + iOS Frosted Glass + Bento Grid 2 cột + Ảnh sắc nét)** | Đợt 9 → 11 | [ ] |
+| 29 | **Sân khấu Thú cưng 3D Đất Sét Tương tác Thời gian thực (`Three.js` + `expo-gl`)** — Cún Poodle 3D, Mèo Anh 3D, Corgi 3D có mắt bóng phản sáng, thở & vẫy đuôi, gắn phụ kiện Vương miện / Nơ hồng 3D thật | Đợt 9 | [x] |
+| 30 | **Hệ thống 6 Cử chỉ & Cảm biến Vật lý 3D trên iPhone:** Nghiêng máy Gyroscope nhìn theo & ánh kim Hologram thẻ Pet ID, Lắc máy gọi ăn, Búng bánh thưởng/bóng len 3D, Xoa đầu / Nhấn giữ phơi bụng hồng rung Purr Haptics / Chạm đúp High-Five / Pinch Zoom & Xoay 360° | Đợt 9 | [x] |
+| 31 | **Phòng Tắm Xà Phòng 3D Tương Tác (`Interactive 3D Spa Bath`)** — Tự tay chà bông tắm tạo bọt 3D trắng xóa, xả vòi sen & sấy lấp lánh trên Live Spa Tracker | Đợt 9 & 10 | [x] |
+| 32 | **Đại tu đồng bộ toàn bộ màn hình Mobile (`v1.2.0`) & Web Quản trị iPad/Chuỗi (`v2.0.0`)** lên chuẩn UI/UX Pro Max + WebGL 3D Mascot Stage | Đợt 10 & 11 | [ ] |
+
+---
+
+## 7. Giai Đoạn II (`v1.1.0` → `v2.0.0`) — Đại Tu Giao Diện "UI/UX Pro Max", Bộ Logo/Icon Thú Cưng Thiết Kế Riêng & Sân Khấu Tương Tác 3D
+
+### ĐỢT 9 (`v1.1.0`) — Thiết Kế Bộ Logo/Biểu Tượng Thú Cưng, Engine Thú Cưng 3D 6 Cử Chỉ & Nâng Cấp Bento Home / Glass TabBar / 3D Spa
+* **Nhánh Git:** `feat/brand-icons-and-3d-pet-engine`
+* **Mục tiêu:** Lột xác hoàn toàn cảm nhận thị giác & xúc giác ngay khi mở trên iPhone (Expo Go SDK 58): Bộ Logo & 24 Biểu tượng Vector Thú cưng độc quyền, Sân khấu Thú cưng 3D WebGL điều khiển bằng 6 cử chỉ cảm biến vật lý, Thẻ Pet ID ánh kim Hologram, Thanh điều hướng Kính mờ nổi (Frosted Glass TabBar) và Trang chủ Bento Grid.
+
+#### Hạng mục công việc (Đã hoàn thành `v1.1.0`)
+- [x] **Thiết kế Nhận diện Thương hiệu & Hệ Biểu tượng Thú cưng độc quyền (`PetBrandIcons`):**
+  - App Icon 1024x1024 & Splash Artwork phong cách **3D Soft Claymorphism** (`apps/mobile/assets/icon.png`, `splash-art.png`, `apps/admin/public/logo-3d.png`).
+  - Thiết kế Vector SVG **`PawfectLogoMark`** (Đệm chân trái tim lồng tai cún & mèo) + **24 Biểu tượng Vector Duotone Thú cưng bo tròn** (*Ngôi nhà chuồng ấm, Kéo & lược Spa, Ống nghe tim Thú y, Bát hạt xương cá, Vương miện Boss, Vòng cổ QR, Khiên cấp cứu SOS, Bông tắm xà phòng, Bánh quy xương, Cá hồi, Bóng len...*) thay thế triệt để Emoji hệ thống.
+- [x] **Engine Thú Cưng 3D Đất Sét Mềm (`Pet3DInteractiveStage.tsx` — `expo-gl` + `Three.js` + `expo-sensors`):**
+  - Dựng mô hình 3D Chibi Clay chi tiết cho **Poodle bông xù (Mochi)**, **Mèo Anh mũm mĩm (Lu)** và **Corgi mông tròn** với ánh sáng Studio 3 điểm, mắt đen bóng có điểm phản quang, má hồng, nhịp thở tự nhiên, vẫy đuôi và chế độ cuộn tròn ngủ đêm.
+  - Gắn phụ kiện 3D thật trực tiếp lên đầu bé (*Vương miện vàng đính ngọc*, *Nơ hồng lụa Spa*, *Khăn choàng Dũng sĩ tiêm phòng*).
+  - Tích hợp trọn bộ **6 nhóm cử chỉ & cảm biến vật lý iPhone**:
+    1. **Gyroscope Parallax:** Nghiêng iPhone → đầu & mắt bé 3D nghiêng nhìn theo + mặt thẻ Pet ID 3D lấp lánh dải **Hologram 7 màu**.
+    2. **Accelerometer Shake:** Lắc nhẹ iPhone → rung xóc hạt, bé dựng tai chạy nhào sát camera xin ăn.
+    3. **Drag & Fling 3D Treats/Toys:** Búng bánh quy xương, cá hồi hoặc quả bóng len 3D vào sân khấu cho bé nhảy lên đớp gọn & bắn hạt tim 3D.
+    4. **Multi-Zone Touch & Purr Haptics:** Vuốt đỉnh đầu (cụp tai cười tít), Nhấn giữ gãi bụng (lật ngửa phơi bụng hồng + rung Haptic nhịp tiếng mèo gừ), Chạm đúp 2 lần (Paw High-Five đập chân lên màn hình), Vuốt xoay 360° & Pinch-to-Zoom.
+    5. **Interactive 3D Bath Scrubbing:** Chế độ bồn tắm gỗ 3D trên màn hình **Live Spa Tracker** cho phép chà ngón tay tạo bọt xà phòng 3D trắng xóa, xả nước & sấy sao lấp lánh.
+    6. **Swipe Pet Stage & Frosted Glass Bottom Sheet:** Vuốt chuyển bé trên sân khấu 3D & ngăn kéo kính mờ đàn hồi lò xo.
+- [x] **UI/UX Pro Max Kit & Nâng cấp ngay các màn hình cốt lõi trên iPhone:**
+  - `ClayCard`, `ClayButton`, `FrostedGlassTabBar` (`expo-blur` + `expo-linear-gradient`), `HologramPetIdCard`.
+  - Thiết kế lại **Trang chủ Bento Grid (`index.tsx`)**, **Thanh điều hướng nổi (`_layout.tsx`)**, **Live Spa 3D (`spa-tracker.tsx`)** và **Hồ sơ Thẻ Pet ID Hologram (`pets.tsx`)**.
+
+---
+
+### ĐỢT 10 (`v1.2.0`) — Đại Tu Toàn Bộ Màn Hình Mobile Chuẩn UI/UX Pro Max & Ảnh Sắc Nét
+* **Nhánh Git:** `feat/pro-max-mobile-complete`
+* **Hạng mục công việc:**
+  - [ ] Đại tu màn hình **Đặt lịch Spa & Lookbook mẫu lông (`booking.tsx`)**: Lưới thẻ mẫu lông có ảnh chụp sắc nét (`expo-image`), bộ chọn giờ Claymorphism, nhãn Happy Hour tinh tế.
+  - [ ] Đại tu màn hình **Thú y, Trắc nghiệm 30s & Radar SOS (`vet-care.tsx`)**: Vòng sóng Radar SOS kính mờ đa tầng, minh họa Vector y tế sắc nét, sổ tiêm & đơn thuốc gia đình chuẩn Pro Max.
+  - [ ] Đại tu màn hình **Smart Pet Shop 2 Cột & Bát Hạt SVG (`shop.tsx`)**: Giao diện E-commerce 2 cột có ảnh sản phẩm chất lượng cao, huy hiệu an toàn/dị ứng Vector, bát hạt SVG chuyển sắc mượt & ngăn kéo giỏ hàng kính mờ.
+  - [ ] Đại tu màn hình **Thành viên, Sổ Tắm 3D, Thông báo & Đăng nhập (`loyalty.tsx`, `notifications.tsx`, `login.tsx`)**: Xóa sạch 100% Emoji thô còn sót trên toàn bộ Mobile App.
+
+---
+
+### ĐỢT 11 (`v2.0.0`) — Đại Tu Đồng Bộ Web Quản Trị & iPad Lễ Tân Lên Chuẩn UI/UX Pro Max + WebGL 3D
+* **Nhánh Git:** `feat/pro-max-web-portal-v2`
+* **Hạng mục công việc:**
+  - [ ] Đồng bộ Logo Vector `PawfectLogoMark`, ảnh 3D Clay Brand & hệ thống Icon `lucide-react` xuyên suốt toàn bộ 12 trang trên `apps/admin` (loại bỏ hoàn toàn Emoji thô).
+  - [ ] Tích hợp **Sân khấu Thú cưng 3D WebGL (`Three.js`)** ngay trên Portal Tổng quan & Hồ sơ Thú cưng của iPad Lễ tân.
+  - [ ] Nâng cấp **Executive Dashboard & Kanban Spa** sang phong cách Soft Claymorphism + Frosted Glass + Biểu đồ chuyển sắc SVG mượt mà, gắn tag phát hành chính thức **`v2.0.0`**.

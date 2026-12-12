@@ -12,6 +12,7 @@ import { PAWFECT_THEME, PetSpecies } from '@pawfect/shared';
 import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
 import { JellyPawButton } from '@/components/pawfect/JellyPawButton';
 import { PetBubbleSwitcher } from '@/components/pawfect/PetBubbleSwitcher';
+import { PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { PetIdFlipCard3D } from '@/components/pawfect/PetIdFlipCard3D';
 import { PetSoundboardPanel } from '@/components/pawfect/PetSoundboardPanel';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
@@ -47,7 +48,15 @@ export default function MyPetsTab() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
-          <Text style={styles.pageTitle}>🪪 Hồ Sơ Căn Cước Các Bé</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <PetVectorIcon
+              name="pet-id-collar"
+              size={25}
+              color={PAWFECT_THEME.colors.textCocoa}
+              secondaryColor={PAWFECT_THEME.colors.primaryPeachPaw}
+            />
+            <Text style={styles.pageTitle}>Hồ Sơ Căn Cước Hologram</Text>
+          </View>
           <Pressable
             onPress={() => setShowAddModal((v) => !v)}
             style={styles.addBtn}
@@ -289,6 +298,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 18,
+    paddingBottom: 112,
     gap: 14,
   },
   headerRow: {

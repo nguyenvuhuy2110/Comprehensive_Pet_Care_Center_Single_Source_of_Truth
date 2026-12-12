@@ -1,7 +1,9 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { PAWFECT_THEME, PetCardDto, PetSpecies } from '@pawfect/shared';
+import { PetVectorIcon } from './PetBrandIcons';
 
 interface PetBubbleSwitcherProps {
   pets: PetCardDto[];
@@ -10,7 +12,7 @@ interface PetBubbleSwitcherProps {
 }
 
 /**
- * Thanh chuyển đổi nhanh "Bé đang chọn" dạng bong bóng Avatar tròn có tai mèo/cún ở đầu Trang chủ
+ * Thanh chuyển đổi nhanh "Bé đang chọn" chuẩn Claymorphism + Biểu tượng Vector Thú cưng độc quyền
  */
 export function PetBubbleSwitcher({
   pets,
@@ -25,8 +27,9 @@ export function PetBubbleSwitcher({
     >
       {pets.map((pet) => {
         const active = pet.id === selectedPetId;
-        const speciesEmoji = pet.species === PetSpecies.CAT ? '🐱' : '🐶';
-        const frameEmoji = pet.unlockedBadges[0]?.iconEmoji || '';
+        const hasCrown =
+          (pet.equippedFrameCode || '').includes('CROWN') ||
+          pet.unlockedBadges.some((b) => b.code.includes('CROWN'));
 
         return (
           <Pressable
@@ -35,20 +38,35 @@ export function PetBubbleSwitcher({
               void Haptics.selectionAsync();
               onSelect(pet.id);
             }}
-            style={[styles.bubble, active ? styles.bubbleActive : undefined]}
           >
-            <View style={[styles.avatarCircle, active ? styles.avatarActive : undefined]}>
-              <Text style={styles.emojiText}>
-                {speciesEmoji}
-                {frameEmoji}
-              </Text>
-            </View>
-            <View>
-              <Text style={[styles.petName, active ? styles.petNameActive : undefined]}>
-                {pet.name}
-              </Text>
-              <Text style={styles.petWeight}>{pet.weightKg} kg</Text>
-            </View>
+            <LinearGradient
+              colors={active ? ['#FFE6DF', '#FFF4EE'] : ['#FFFFFF', '#FFFCF8']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.bubble, active ? styles.bubbleActive : undefined]}
+            >
+              <View style={[styles.avatarCircle, active ? styles.avatarActive : undefined]}>
+                <PetVectorIcon
+                  name={pet.species === PetSpecies.CAT ? 'cat-face' : 'dog-face'}
+                  size={24}
+                  color={PAWFECT_THEME.colors.textCocoa}
+                  secondaryColor={PAWFECT_THEME.colors.primaryPeachPaw}
+                />
+                {hasCrown && (
+                  <View style={styles.crownCorner}>
+                    <PetVectorIcon name="royal-crown" size={13} />
+                  </View>
+                )}
+              </View>
+              <View>
+                <Text style={[styles.petName, active ? styles.petNameActive : undefined]}>
+                  {pet.name}
+                </Text>
+                <Text style={styles.petWeight}>
+                  {pet.breed} • {pet.weightKg} kg
+                </Text>
+              </View>
+            </LinearGradient>
           </Pressable>
         );
       })}
@@ -59,36 +77,42 @@ export function PetBubbleSwitcher({
 const styles = StyleSheet.create({
   row: {
     gap: 10,
-    paddingVertical: 2,
+    paddingVertical: 3,
   },
   bubble: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: PAWFECT_THEME.colors.surfaceCard,
-    borderRadius: PAWFECT_THEME.radii.pill,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    gap: 10,
+    borderRadius: 99,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
     borderWidth: 1.5,
-    borderColor: PAWFECT_THEME.colors.borderBiscuit,
+    borderColor: '#F3E5D8',
+    shadowColor: '#C99A82',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 3,
   },
   bubbleActive: {
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachSoft,
     borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
   },
   avatarCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: PAWFECT_THEME.colors.backgroundSoftApricot,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFF4E8',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
   avatarActive: {
     backgroundColor: '#FFFFFF',
   },
-  emojiText: {
-    fontSize: 17,
+  crownCorner: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
   },
   petName: {
     fontSize: 14,
