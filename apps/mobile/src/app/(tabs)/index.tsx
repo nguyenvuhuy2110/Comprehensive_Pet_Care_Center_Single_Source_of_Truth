@@ -111,8 +111,8 @@ export default function CustomerHomeTab() {
           <JellyPawButton
             variant="mint"
             emoji="✨"
-            label="Xem thử bước tắm tiếp theo"
-            onPress={() => setActiveSpaStep((prev) => (prev + 1) % SPA_STAGE_TIMELINE.length)}
+            label="Mở Màn Hình Live Spa & Phiếu Bé Ngoan"
+            onPress={() => router.push('/(tabs)/spa-tracker')}
           />
         </ChubbyCard>
       </ScrollView>

@@ -73,6 +73,36 @@ export class CareSchedulerService {
       if (dueFollowUps.length > 0) {
         this.logger.log(`[Cron] Đang gửi ${dueFollowUps.length} phiếu hỏi thăm sau 3 ngày khám.`);
       }
+
+      // 3. Quét Smart Pantry: Bát hạt/cát chỉ còn đủ dùng <= 4 ngày mà chưa gửi nhắc nhở (Đợt 5)
+      const fourDaysAhead = new Date(now);
+      fourDaysAhead.setDate(fourDaysAhead.getDate() + 4);
+      const lowPantryBowls = await this.prisma.smartPantryTracker.findMany({
+        where: {
+          isDepleted: false,
+          alertSentAt: null,
+          estimatedRunOutDate: { lte: fourDaysAhead },
+        },
+        include: { pet: true, product: true },
+        take: 50,
+      });
+
+      for (const bowl of lowPantryBowls) {
+        await this.prisma.$transaction([
+          this.prisma.notification.create({
+            data: {
+              userId: bowl.pet.ownerId,
+              title: `🥣 Bát hạt của bé ${bowl.pet.name} sắp chạm đáy rồi!`,
+              body: `"${bowl.product.name}" chỉ còn đủ ăn khoảng 3–4 ngày nữa. Bấm 1 chạm để đặt lại bao mới nhé!`,
+              category: 'SMART_PANTRY_REFILL',
+            },
+          }),
+          this.prisma.smartPantryTracker.update({
+            where: { id: bowl.id },
+            data: { alertSentAt: now },
+          }),
+        ]);
+      }
     } catch (err) {
       this.logger.debug(`[Cron] Bỏ qua quét định kỳ khi DB chưa kết nối (${(err as Error).message})`);
     }

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
+  OrderFulfillmentType,
   PAWFECT_THEME,
   PRECHECK_FLAG_META,
   SPA_STAGE_TIMELINE,
@@ -15,8 +17,10 @@ import { SpaReportCardView } from '@/components/pawfect/SpaReportCardView';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
 
 export default function LiveSpaTrackerTab() {
+  const router = useRouter();
   const {
     activeSpaAppointment,
+    setFulfillmentMode,
     confirmSpaPreCheckOneTap,
     cycleLiveSpaStagePreview,
     shareReportCardAndEarnCoins,
@@ -120,6 +124,27 @@ export default function LiveSpaTrackerTab() {
             label="Mô phỏng chuyển bước Spa tiếp theo"
             onPress={cycleLiveSpaStagePreview}
             style={{ marginTop: 12 }}
+          />
+        </ChubbyCard>
+
+        {/* BANNER THÔNG MINH ĐỢT 5: GOM ĐƠN SHOP NHẬN NGAY LÚC ĐÓN BÉ ĐI SPA (-5% + 0Đ SHIP) */}
+        <ChubbyCard backgroundColor={PAWFECT_THEME.colors.accentButterSoft}>
+          <Text style={styles.cardTitle}>
+            🛍️ Tiện Tay Gom Đơn Nhận Lúc Đón {activeSpaAppointment.petName}!
+          </Text>
+          <Text style={styles.noteText}>
+            Trong lúc chờ bé tắm thơm, Ba Mẹ chọn thêm Hạt/Cát/Đồ chơi để Lễ tân gói sẵn ở quầy lúc
+            đón bé nhé — Giảm ngay 5% &amp; 0đ phí ship!
+          </Text>
+          <JellyPawButton
+            variant="mint"
+            emoji="🥣"
+            label="Chọn Đồ Gói Sẵn Ở Quầy (-5% Ngay)"
+            onPress={() => {
+              setFulfillmentMode(OrderFulfillmentType.SPA_PICKUP_BUNDLE);
+              router.push('/(tabs)/shop');
+            }}
+            style={{ marginTop: 10 }}
           />
         </ChubbyCard>
 
