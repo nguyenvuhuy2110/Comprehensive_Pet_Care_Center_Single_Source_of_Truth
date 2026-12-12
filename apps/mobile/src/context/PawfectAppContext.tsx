@@ -13,11 +13,16 @@ import {
   GroomingStyleDto,
   MedicalRecordCardDto,
   MembershipTier,
+  OrderFulfillmentType,
+  PetAgeGroup,
   PetCardDto,
   PetGender,
   PetSpecies,
   PreCheckFlag,
+  ProductCategoryType,
   ServiceCategory,
+  ShopProductCardDto,
+  SmartPantryBowlDto,
   SPA_STAGE_TIMELINE,
   SpaAppointmentCardDto,
   SpaServiceCatalogDto,
@@ -371,6 +376,186 @@ const INITIAL_HOTEL_SESSION: BoardingSessionCardDto = {
   remoteTreatsSent: [],
 };
 
+const DEMO_SHOP_CATALOG: ShopProductCardDto[] = [
+  {
+    id: 'prd-derma',
+    sku: 'VET-DOG-DERMA-15KG',
+    slug: 'hat-y-te-viem-da-di-ung-hypoallergenic-1-5kg',
+    categorySlug: 'thuc-an-y-te-ke-don',
+    categoryName: 'Thức Ăn Y Tế',
+    categoryType: ProductCategoryType.VET_PRESCRIPTION_DIET,
+    categoryEmoji: '💚',
+    name: 'Hạt Y Tế Thủy Phân Hỗ Trợ Viêm Da & Dị Ứng 1.5kg',
+    brand: 'Royal Canin Vet Diet',
+    description: 'Đạm thủy phân chuyên biệt do BS. Nam chỉ định cho bé dị ứng.',
+    priceVnd: 520000,
+    salePriceVnd: null,
+    effectivePriceVnd: 520000,
+    targetSpecies: [PetSpecies.DOG],
+    targetAgeGroup: PetAgeGroup.ALL_AGES,
+    ingredients: ['Đạm đậu nành thủy phân', 'Omega-3 EPA & DHA'],
+    isVetPrescription: true,
+    packageWeightGrams: 1500,
+    dailyGramPerKg: 21,
+    stockQuantity: 14,
+    lowStockThreshold: 5,
+    isLowStock: false,
+  },
+  {
+    id: 'prd-salmon',
+    sku: 'FD-DOG-SALMON-2KG',
+    slug: 'hat-ca-hoi-hypoallergenic-cho-poodle-2kg',
+    categorySlug: 'hat-kho-dinh-duong',
+    categoryName: 'Hạt Khô',
+    categoryType: ProductCategoryType.DRY_FOOD,
+    categoryEmoji: '🥣',
+    name: 'Hạt Cá Hồi Hữu Cơ Mượt Lông Poodle (Không Gà) 2kg',
+    brand: 'Natural Core',
+    description: 'Thơm ngon bóng lông, hoàn toàn không chứa thịt gà.',
+    priceVnd: 395000,
+    salePriceVnd: null,
+    effectivePriceVnd: 395000,
+    targetSpecies: [PetSpecies.DOG],
+    targetAgeGroup: PetAgeGroup.ADULT,
+    ingredients: ['Cá hồi hữu cơ', 'Khoai lang', 'Hạt lanh'],
+    isVetPrescription: false,
+    packageWeightGrams: 2000,
+    dailyGramPerKg: 22,
+    stockQuantity: 12,
+    lowStockThreshold: 5,
+    isLowStock: false,
+  },
+  {
+    id: 'prd-chicken-danger',
+    sku: 'FD-DOG-CHICKEN-2KG',
+    slug: 'hat-ga-nuong-rau-cu-cho-cun-2kg',
+    categorySlug: 'hat-kho-dinh-duong',
+    categoryName: 'Hạt Khô',
+    categoryType: ProductCategoryType.DRY_FOOD,
+    categoryEmoji: '🥣',
+    name: 'Hạt Gà Nướng & Rau Củ Giàu Đạm Cho Cún 2kg',
+    brand: 'Royal Canin',
+    description: 'Vị thịt gà nướng truyền thống.',
+    priceVnd: 380000,
+    salePriceVnd: null,
+    effectivePriceVnd: 380000,
+    targetSpecies: [PetSpecies.DOG],
+    targetAgeGroup: PetAgeGroup.ADULT,
+    ingredients: ['Thịt gà', 'Mỡ gà', 'Gạo lứt'],
+    isVetPrescription: false,
+    packageWeightGrams: 2000,
+    dailyGramPerKg: 24,
+    stockQuantity: 18,
+    lowStockThreshold: 5,
+    isLowStock: false,
+  },
+  {
+    id: 'prd-cat-indoor',
+    sku: 'FD-CAT-INDOOR-2KG',
+    slug: 'hat-meo-anh-long-ngan-indoor-2kg',
+    categorySlug: 'hat-kho-dinh-duong',
+    categoryName: 'Hạt Mèo',
+    categoryType: ProductCategoryType.DRY_FOOD,
+    categoryEmoji: '🐱',
+    name: 'Hạt Mèo Trong Nhà Giảm Mùi & Tiêu Búi Lông 2kg',
+    brand: 'Royal Canin Indoor',
+    description: 'Công thức tối ưu cho mèo Anh Lông Ngắn sống trong căn hộ.',
+    priceVnd: 445000,
+    salePriceVnd: null,
+    effectivePriceVnd: 445000,
+    targetSpecies: [PetSpecies.CAT],
+    targetAgeGroup: PetAgeGroup.ADULT,
+    ingredients: ['Cá biển', 'Chất xơ tiêu búi lông', 'Taurine'],
+    isVetPrescription: false,
+    packageWeightGrams: 2000,
+    dailyGramPerKg: 14,
+    stockQuantity: 16,
+    lowStockThreshold: 5,
+    isLowStock: false,
+  },
+  {
+    id: 'prd-tofu-peach',
+    sku: 'LT-TOFU-PEACH-6L',
+    slug: 'cat-dau-nanh-huong-dao-sua-6l',
+    categorySlug: 'cat-ve-sinh-huu-co',
+    categoryName: 'Cát Hữu Cơ',
+    categoryType: ProductCategoryType.CAT_LITTER,
+    categoryEmoji: '🌱',
+    name: 'Cát Đậu Nành Hữu Cơ Hương Đào Sữa Xả Toilet 6L',
+    brand: 'Cature Tofu',
+    description: 'Khử mùi tức thì, thơm mùi đào sữa dịu ngọt.',
+    priceVnd: 135000,
+    salePriceVnd: null,
+    effectivePriceVnd: 135000,
+    targetSpecies: [PetSpecies.CAT],
+    targetAgeGroup: PetAgeGroup.ALL_AGES,
+    ingredients: ['Bã đậu nành tự nhiên', 'Hương đào thực phẩm'],
+    isVetPrescription: false,
+    packageWeightGrams: 2500,
+    dailyGramPerKg: 25,
+    stockQuantity: 20,
+    lowStockThreshold: 5,
+    isLowStock: false,
+  },
+  {
+    id: 'prd-duck-toy',
+    sku: 'TY-DUCK-SQUEAK',
+    slug: 'vit-cao-su-vang-chit-chit-dang-yeu',
+    categorySlug: 'do-choi-phu-kien-xinh',
+    categoryName: 'Đồ Chơi Xinh',
+    categoryType: ProductCategoryType.TOYS,
+    categoryEmoji: '🦆',
+    name: 'Đồ Chơi Vịt Vàng Chít Chít Cao Su Tự Nhiên An Toàn',
+    brand: 'Pawfect Boutique',
+    description: 'Đồ chơi gặm vui nhộn cho cả cún và mèo.',
+    priceVnd: 55000,
+    salePriceVnd: null,
+    effectivePriceVnd: 55000,
+    targetSpecies: [PetSpecies.DOG, PetSpecies.CAT],
+    targetAgeGroup: PetAgeGroup.ALL_AGES,
+    ingredients: ['Cao su thiên nhiên không BPA'],
+    isVetPrescription: false,
+    packageWeightGrams: null,
+    dailyGramPerKg: null,
+    stockQuantity: 25,
+    lowStockThreshold: 5,
+    isLowStock: false,
+  },
+];
+
+const INITIAL_PANTRY_BOWLS: Record<string, SmartPantryBowlDto> = {
+  'pet-mochi': {
+    id: 'pantry-mochi',
+    petId: 'pet-mochi',
+    petName: 'Mochi',
+    productId: 'prd-salmon',
+    productSku: 'FD-DOG-SALMON-2KG',
+    productName: 'Hạt Cá Hồi Hữu Cơ Mượt Lông Poodle (Không Gà) 2kg',
+    packageWeightGrams: 2000,
+    dailyConsumptionGrams: 84,
+    purchasedAt: new Date(Date.now() - 20 * 86_400_000).toISOString(),
+    estimatedRunOutDate: new Date(Date.now() + 4 * 86_400_000).toISOString(),
+    daysLeft: 4,
+    fillPercent: 16,
+    needsRefillAlert: true,
+  },
+  'pet-bo': {
+    id: 'pantry-bo',
+    petId: 'pet-bo',
+    petName: 'Bơ',
+    productId: 'prd-cat-indoor',
+    productSku: 'FD-CAT-INDOOR-2KG',
+    productName: 'Hạt Mèo Trong Nhà Giảm Mùi & Tiêu Búi Lông 2kg',
+    packageWeightGrams: 2000,
+    dailyConsumptionGrams: 64,
+    purchasedAt: new Date(Date.now() - 28 * 86_400_000).toISOString(),
+    estimatedRunOutDate: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+    daysLeft: 3,
+    fillPercent: 12,
+    needsRefillAlert: true,
+  },
+};
+
 interface PawfectMobileContextValue {
   user: AuthUserProfileDto | null;
   accessToken: string | null;
@@ -384,6 +569,15 @@ interface PawfectMobileContextValue {
   activeMedicalRecord: MedicalRecordCardDto;
   activeHotelSession: BoardingSessionCardDto;
   vaccinationsList: { id: string; vaccineName: string; administeredAt: string; nextDueAt: string }[];
+  shopProducts: ShopProductCardDto[];
+  cart: { product: ShopProductCardDto; qty: number }[];
+  fulfillmentMode: OrderFulfillmentType;
+  setFulfillmentMode: (mode: OrderFulfillmentType) => void;
+  activeSmartPantryBowl: SmartPantryBowlDto;
+  addToShopCart: (product: ShopProductCardDto) => void;
+  clearShopCart: () => void;
+  placeShopOrderAndRefillBowl: () => Promise<{ orderCode: string; earnedCoins: number }>;
+  oneTapRefillSmartPantry: () => void;
   loginCustomer: (identifier: string, password: string) => Promise<void>;
   registerCustomer: (fullName: string, phone: string, password: string) => Promise<void>;
   logoutCustomer: () => void;
@@ -442,6 +636,12 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     useState<MedicalRecordCardDto>(INITIAL_MEDICAL_RECORD);
   const [activeHotelSession, setActiveHotelSession] =
     useState<BoardingSessionCardDto>(INITIAL_HOTEL_SESSION);
+  const [cart, setCart] = useState<{ product: ShopProductCardDto; qty: number }[]>([]);
+  const [fulfillmentMode, setFulfillmentMode] = useState<OrderFulfillmentType>(
+    OrderFulfillmentType.SPA_PICKUP_BUNDLE,
+  );
+  const [pantryBowlsMap, setPantryBowlsMap] =
+    useState<Record<string, SmartPantryBowlDto>>(INITIAL_PANTRY_BOWLS);
 
   const vaccinationsList = [
     {
@@ -815,6 +1015,73 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     return `🥫 Đã gửi ngay "${treatName}" vào phòng ${activeHotelSession.cageCode} cho bé ${activeHotelSession.petName}!`;
   };
 
+  const activeSmartPantryBowl: SmartPantryBowlDto =
+    pantryBowlsMap[selectedPet.id] || {
+      ...INITIAL_PANTRY_BOWLS['pet-mochi'],
+      petId: selectedPet.id,
+      petName: selectedPet.name,
+    };
+
+  const addToShopCart = (product: ShopProductCardDto) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.product.id === product.id);
+      if (existing) {
+        return prev.map((c) =>
+          c.product.id === product.id ? { ...c, qty: c.qty + 1 } : c,
+        );
+      }
+      return [...prev, { product, qty: 1 }];
+    });
+  };
+
+  const clearShopCart = () => setCart([]);
+
+  const oneTapRefillSmartPantry = () => {
+    const matchedProd =
+      DEMO_SHOP_CATALOG.find((p) => p.id === activeSmartPantryBowl.productId) ||
+      DEMO_SHOP_CATALOG[1];
+    addToShopCart(matchedProd);
+    setPantryBowlsMap((prev) => ({
+      ...prev,
+      [selectedPet.id]: {
+        ...activeSmartPantryBowl,
+        daysLeft: 24,
+        fillPercent: 100,
+        needsRefillAlert: false,
+        purchasedAt: new Date().toISOString(),
+        estimatedRunOutDate: new Date(Date.now() + 24 * 86_400_000).toISOString(),
+      },
+    }));
+  };
+
+  const placeShopOrderAndRefillBowl = async (): Promise<{
+    orderCode: string;
+    earnedCoins: number;
+  }> => {
+    const subtotal = cart.reduce((s, c) => s + c.product.effectivePriceVnd * c.qty, 0);
+    const earnedCoins = Math.max(5, Math.floor(subtotal / 10_000));
+    const orderCode = `SHP-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    setUser((prev) => (prev ? { ...prev, pawCoins: prev.pawCoins + earnedCoins } : prev));
+    const hasDryFoodOrLitter = cart.some((c) => c.product.dailyGramPerKg != null);
+    if (hasDryFoodOrLitter) {
+      setPantryBowlsMap((prev) => ({
+        ...prev,
+        [selectedPet.id]: {
+          ...activeSmartPantryBowl,
+          daysLeft: 25,
+          fillPercent: 100,
+          needsRefillAlert: false,
+          purchasedAt: new Date().toISOString(),
+          estimatedRunOutDate: new Date(Date.now() + 25 * 86_400_000).toISOString(),
+        },
+      }));
+    }
+
+    setCart([]);
+    return { orderCode, earnedCoins };
+  };
+
   return (
     <PawfectMobileContext.Provider
       value={{
@@ -830,6 +1097,15 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         activeMedicalRecord,
         activeHotelSession,
         vaccinationsList,
+        shopProducts: DEMO_SHOP_CATALOG,
+        cart,
+        fulfillmentMode,
+        setFulfillmentMode,
+        activeSmartPantryBowl,
+        addToShopCart,
+        clearShopCart,
+        placeShopOrderAndRefillBowl,
+        oneTapRefillSmartPantry,
         loginCustomer,
         registerCustomer,
         logoutCustomer,
