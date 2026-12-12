@@ -52,10 +52,16 @@ export default function MainTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="loyalty"
+        options={{
+          title: 'Thành viên',
+          tabBarIcon: () => <Text style={{ fontSize: 19 }}>👑</Text>,
+        }}
+      />
+      <Tabs.Screen
         name="pets"
         options={{
-          title: 'Thú cưng ID',
-          tabBarIcon: () => <Text style={{ fontSize: 19 }}>🪪</Text>,
+          href: null,
         }}
       />
       <Tabs.Screen
