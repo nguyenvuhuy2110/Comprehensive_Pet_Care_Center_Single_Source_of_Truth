@@ -41,6 +41,7 @@ export class JwtAuthGuard implements CanActivate {
         userId: claims.sub,
         phone: claims.phone,
         role: claims.role,
+        branchId: claims.branchId ?? null,
       };
       return true;
     } catch (err) {

@@ -6,6 +6,11 @@ export enum UserRole {
   ADMIN = 'ADMIN',
 }
 
+export enum AuthProvider {
+  LOCAL = 'LOCAL',
+  GOOGLE = 'GOOGLE',
+}
+
 export enum MembershipTier {
   MEMBER = 'MEMBER',
   SILVER = 'SILVER',

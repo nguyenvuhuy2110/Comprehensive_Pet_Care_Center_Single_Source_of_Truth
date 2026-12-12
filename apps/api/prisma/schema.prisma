@@ -24,6 +24,11 @@ enum UserRole {
   ADMIN
 }
 
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
 enum MembershipTier {
   MEMBER
   SILVER
@@ -213,29 +218,41 @@ model Branch {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  staffProfiles  StaffProfile[]
-  appointments   Appointment[]
-  inventories    BranchInventory[]
-  orders         Order[]
-  sosAlerts      SosAlert[]
-  happyHourRules HappyHourRule[]
+  staffProfiles    StaffProfile[]
+  preferredByUsers User[]            @relation("UserPreferredBranch")
+  appointments     Appointment[]
+  inventories      BranchInventory[]
+  orders           Order[]
+  sosAlerts        SosAlert[]
+  happyHourRules   HappyHourRule[]
 }
 
 model User {
-  id               String         @id @default(cuid())
-  phone            String         @unique
-  email            String?        @unique
-  passwordHash     String
-  fullName         String
-  avatarUrl        String?
-  role             UserRole       @default(CUSTOMER)
-  membershipTier   MembershipTier @default(MEMBER)
-  pawCoins         Int            @default(0)
-  isActive         Boolean        @default(true)
-  refreshTokenHash String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id                 String         @id @default(cuid())
+  phone              String         @unique
+  email              String?        @unique
+  googleId           String?        @unique
+  authProvider       AuthProvider   @default(LOCAL)
+  isPhoneVerified    Boolean        @default(true)
+  passwordHash       String
+  fullName           String
+  avatarUrl          String?
+  birthDate          DateTime?
+  defaultBranchId    String?
+  notifyMedication   Boolean        @default(true)
+  notifySmartPantry  Boolean        @default(true)
+  notifySpaRealtime  Boolean        @default(true)
+  role               UserRole       @default(CUSTOMER)
+  membershipTier     MembershipTier @default(MEMBER)
+  pawCoins           Int            @default(0)
+  isActive           Boolean        @default(true)
+  refreshTokenHash   String?
+  lastLoginAt        DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
+  defaultBranch         Branch?               @relation("UserPreferredBranch", fields: [defaultBranchId], references: [id])
+  savedAddresses        CustomerAddress[]
   staffProfile          StaffProfile?
   ownedPets             Pet[]                 @relation("PrimaryPetOwner")
   coOwnedPets           PetCoOwner[]
@@ -252,6 +269,25 @@ model User {
   pushTokens            DevicePushToken[]
   auditLogs             AuditLog[]
   sosAlerts             SosAlert[]
+}
+
+model CustomerAddress {
+  id             String   @id @default(cuid())
+  userId         String
+  label          String   @default("Nhà riêng") // VD: "Nhà riêng", "Công ty"
+  recipientName  String
+  recipientPhone String
+  fullAddress    String
+  wardDistrict   String?
+  city           String   @default("TP. Hồ Chí Minh")
+  note           String?
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isDefault])
 }
 
 model StaffProfile {
