@@ -15,6 +15,7 @@
     "db:generate": "npm run prisma:generate --workspace=@pawfect/api",
     "db:validate": "npm run prisma:validate --workspace=@pawfect/api",
     "db:migrate": "npm run prisma:migrate --workspace=@pawfect/api",
+    "db:deploy": "npx --workspace=@pawfect/api prisma migrate deploy",
     "db:seed": "npm run prisma:seed --workspace=@pawfect/api",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
     "test": "npm run build:shared && npm run test --workspace=@pawfect/api",

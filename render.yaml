@@ -1,0 +1,30 @@
+# Render.com Blueprint — Pawfect Care Cloud API & Managed PostgreSQL
+databases:
+  - name: pawfect-care-postgres
+    databaseName: pawfect_care
+    user: pawfect_admin
+    plan: free
+
+services:
+  - type: web
+    name: pawfect-care-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:shared && npm run db:generate && npm run build --workspace=@pawfect/api
+    startCommand: npx --workspace=@pawfect/api prisma migrate deploy && npm run start:prod --workspace=@pawfect/api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pawfect-care-postgres
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
