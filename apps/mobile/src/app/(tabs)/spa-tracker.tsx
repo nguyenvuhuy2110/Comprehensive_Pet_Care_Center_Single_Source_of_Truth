@@ -11,9 +11,9 @@ import {
 import { BoneAndPawConfetti } from '@/components/pawfect/BoneAndPawConfetti';
 import { CatPawBeforeAfterSlider } from '@/components/pawfect/CatPawBeforeAfterSlider';
 import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
+import { FullBleedPetSanctuary } from '@/components/pawfect/FullBleedPetSanctuary';
 import { JellyPawButton } from '@/components/pawfect/JellyPawButton';
 import { LiveSpaStageAnimator } from '@/components/pawfect/LiveSpaStageAnimator';
-import { Pet3DInteractiveStage } from '@/components/pawfect/Pet3DInteractiveStage';
 import { PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { SpaReportCardView } from '@/components/pawfect/SpaReportCardView';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
@@ -59,14 +59,13 @@ export default function LiveSpaTrackerTab() {
           </Text>
         </View>
 
-        {/* SÂN KHẤU BỒN TẮM XÀ PHÒNG 3D TƯƠNG TÁC (CHÀ BỌT / XẢ VÒI SEN / SẤY SAO LẤP LÁNH) */}
-        <Pet3DInteractiveStage
+        {/* SÂN KHẤU BỒN TẮM XÀ PHÒNG 3D CLAY PIXAR TƯƠNG TÁC */}
+        <FullBleedPetSanctuary
           petName={activeSpaAppointment.petName}
           species={activeSpaAppointment.petSpecies}
           breed={activeSpaAppointment.petBreed}
-          equippedFrameCode="PINK_RIBBON_SPA"
+          weightKg={activeSpaAppointment.petWeightKg}
           mode="SPA_BATH"
-          height={295}
         />
 
         {/* 1. BIÊN BẢN KIỂM TRA DA/LÔNG 30 GIÂY TRƯỚC SPA */}
