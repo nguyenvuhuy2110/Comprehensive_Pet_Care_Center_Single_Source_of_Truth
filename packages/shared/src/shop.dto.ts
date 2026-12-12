@@ -35,6 +35,12 @@ export interface ProductSafetyEvaluationDto {
 /**
  * Đối chiếu thành phần sản phẩm với hồ sơ dị ứng & chỉ định bác sĩ của từng bé thú cưng
  */
+function containsWholePhraseVi(haystackNorm: string, needleNorm: string): boolean {
+  if (!needleNorm) return false;
+  const escaped = needleNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`).test(haystackNorm);
+}
+
 export function evaluateProductSafetyForPet(params: {
   petName: string;
   petSpecies: PetSpecies;
@@ -51,16 +57,16 @@ export function evaluateProductSafetyForPet(params: {
     dailyGramPerKg?: number | null;
   };
 }): ProductSafetyEvaluationDto {
-  // 1. Kiểm tra xung đột dị ứng trước tiên (ưu tiên an toàn tuyệt đối!)
+  // 1. Kiểm tra xung đột dị ứng trước tiên theo ranh giới từ chuẩn (tránh "gà" khớp nhầm "Omega-3")
   const matchedAllergens: string[] = [];
   for (const allergen of params.petAllergenNames) {
     const normAllergen = normalizeVi(allergen);
-    const coreKeyword = normAllergen.replace(/^thit\s+/, '').trim();
+    const coreKeyword = normAllergen.replace(/^(thit|dam)\s+/, '').trim();
     const hit = params.product.ingredients.some((ing) => {
       const normIng = normalizeVi(ing);
       return (
-        normIng.includes(normAllergen) ||
-        (coreKeyword.length >= 2 && normIng.includes(coreKeyword))
+        containsWholePhraseVi(normIng, normAllergen) ||
+        (coreKeyword.length >= 2 && containsWholePhraseVi(normIng, coreKeyword))
       );
     });
     if (hit) {

@@ -31,7 +31,7 @@ export default function AdminWelcomePage() {
       setApiHealth({
         status: 'ok',
         service: 'Chế độ xem trước UI (Chạy npm run dev:api để kết nối Live API :4000)',
-        version: '0.1.0',
+        version: '1.0.0',
         timestamp: new Date().toISOString(),
         mascotMood: sleepingNow ? 'SLEEPING_COZY' : 'AWAKE_PLAYFUL',
         themeName: 'Pawfect Pastel & Warm Cream',
@@ -49,7 +49,7 @@ export default function AdminWelcomePage() {
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-peach-soft px-4 py-1.5 text-sm font-bold text-peach-hover">
-              <span>🐾 Pawfect Care Center • v0.1.0 Foundation</span>
+              <span>🐾 Pawfect Care Center • Phiên bản Chính thức v1.0.0</span>
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-cocoa md:text-4xl">
               Quản Trị Trung Tâm & Chuỗi Thú Cưng Toàn Diện
@@ -105,6 +105,20 @@ export default function AdminWelcomePage() {
           >
             🐾 Kiểm tra kết nối API (/api/health)
           </motion.button>
+
+          <a
+            href="/dashboard"
+            className="rounded-full bg-mint-soft px-5 py-3 text-sm font-extrabold text-mint-dark hover:opacity-90"
+          >
+            📊 Mở Executive Dashboard Chuỗi →
+          </a>
+
+          <a
+            href="/login"
+            className="rounded-full bg-cream-apricot px-5 py-3 text-sm font-extrabold text-cocoa hover:bg-biscuit-soft"
+          >
+            🔐 Đổi Vai Trò Nhân Sự (4 Role)
+          </a>
 
           {checkingApi && <PawWalkLoader label="Đang gõ cửa Backend NestJS..." />}
 
@@ -219,44 +233,84 @@ export default function AdminWelcomePage() {
         </section>
       </div>
 
-      {/* Tổng quan 5 Phân Khu Nghiệp Vụ Sẽ Lần Lượt Lên Sóng Ở Đợt 2 -> Đợt 7 */}
+      {/* Bàn Điều Khiển Trung Tâm 8 Phân Khu Nghiệp Vụ Chuẩn iPad Lễ Tân & Chủ Chuỗi */}
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
-            emoji: '🪪',
-            title: 'Đợt 2 • Hồ Sơ Pet ID & QR',
-            desc: 'Căn cước lật 3D, Ba Mẹ Cùng Chăm, Vòng cổ QR & Ghi chú nội bộ.',
-            bg: 'bg-peach-soft',
+            emoji: '📊',
+            title: 'Executive Dashboard',
+            desc: 'Doanh thu 3 trụ cột, so sánh chi nhánh, cảnh báo Churn Risk & xuất CSV Excel.',
+            bg: 'bg-biscuit-soft',
+            href: '/dashboard',
           },
           {
-            emoji: '✂️',
-            title: 'Đợt 3 • Spa & Phiếu Bé Ngoan',
-            desc: 'Biên bản 30s, Lookbook mẫu lông, Live 5 bước & Phiếu Bé Ngoan.',
+            emoji: '⭐',
+            title: 'KPI Nhân Sự & Đánh Giá',
+            desc: 'Thống kê hoa hồng Groomer (12%) / Bác sĩ (15%) & phản hồi sao xác thực.',
             bg: 'bg-lavender-soft',
+            href: '/staff-kpi',
+          },
+          {
+            emoji: '📅',
+            title: 'Lịch Lễ Tân & Kanban Spa',
+            desc: 'Điều phối slot bồn tắm, biên bản Pre-check 30s, tiến trình 5 bước & Phiếu Bé Ngoan.',
+            bg: 'bg-peach-soft',
+            href: '/spa-board',
           },
           {
             emoji: '🩺',
-            title: 'Đợt 4 • Thú Y, Triệu Chứng 30s & SOS',
-            desc: 'Đèn giao thông y tế, Đơn thuốc đồng bộ gia đình & Nhật ký lưu chuồng.',
+            title: 'Phòng Khám Thú Y & SOS',
+            desc: 'Còi báo động ca SOS đang tới, bệnh án điện tử, đơn thuốc gia đình & tái khám 3 ngày.',
             bg: 'bg-mint-soft',
+            href: '/vet-clinic',
           },
           {
-            emoji: '🥣',
-            title: 'Đợt 5–7 • Smart Shop & Analytics',
-            desc: 'Lọc dị ứng, Gom đơn đón bé, Bát ăn Smart Pantry & Dashboard chuỗi.',
-            bg: 'bg-biscuit-soft',
+            emoji: '🏡',
+            title: 'Khách Sạn Lưu Chuồng VIP',
+            desc: 'Sơ đồ 8 phòng VIP, đăng nhật ký ăn ngủ hàng ngày & nhận đơn thưởng súp từ xa.',
+            bg: 'bg-cream-apricot',
+            href: '/pet-hotel',
+          },
+          {
+            emoji: '🛒',
+            title: 'Bán Hàng POS & Gom Đơn',
+            desc: 'Ưu tiên gói sẵn đơn khách nhận lúc đón bé Spa (-5%) & mã thanh toán VietQR động.',
+            bg: 'bg-peach-soft',
+            href: '/pos-shop',
+          },
+          {
+            emoji: '📦',
+            title: 'Kho Hàng & Dị Ứng Pet ID',
+            desc: 'Xuất nhập tồn đa cơ sở, cảnh báo chạm ngưỡng tối thiểu & gắn nhãn thành phần.',
+            bg: 'bg-mint-soft',
+            href: '/inventory',
+          },
+          {
+            emoji: '🎟️',
+            title: 'Sổ Tắm QR, Happy Hour & Pet ID',
+            desc: 'Quét mã đóng dấu Sổ tắm gia đình, cấu hình giờ vàng -15% & hồ sơ Pet ID.',
+            bg: 'bg-lavender-soft',
+            href: '/loyalty',
           },
         ].map((card) => (
-          <div
+          <a
             key={card.title}
-            className="rounded-chubby border border-cream-border bg-white p-5 shadow-warm"
+            href={card.href}
+            className="group rounded-chubby border border-cream-border bg-white p-5 shadow-warm transition-all hover:-translate-y-0.5 hover:border-peach"
           >
-            <div className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl text-2xl ${card.bg}`}>
-              {card.emoji}
+            <div className="flex items-center justify-between">
+              <div
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl text-2xl ${card.bg}`}
+              >
+                {card.emoji}
+              </div>
+              <span className="text-xs font-extrabold text-peach-hover opacity-80 group-hover:opacity-100">
+                Mở ngay →
+              </span>
             </div>
             <h3 className="mt-3 text-base font-extrabold text-cocoa">{card.title}</h3>
             <p className="mt-1 text-xs leading-relaxed text-cocoa-latte">{card.desc}</p>
-          </div>
+          </a>
         ))}
       </section>
     </main>
