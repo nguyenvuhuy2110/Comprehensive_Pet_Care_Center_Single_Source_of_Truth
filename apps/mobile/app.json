@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Pawfect Care",
+    "slug": "pawfect-care-center",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "pawfectcare",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#FFFBF5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.pawfectcare.mobile"
+    },
+    "android": {
+      "package": "vn.pawfectcare.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFEAE5"
+      }
+    },
+    "plugins": ["expo-router"]
+  }
+}
