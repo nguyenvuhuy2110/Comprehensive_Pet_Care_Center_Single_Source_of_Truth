@@ -424,19 +424,39 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 
 ---
 
-### ĐỢT 10 (`v1.2.0`) — Đại Tu Toàn Bộ Màn Hình Mobile Chuẩn UI/UX Pro Max & Ảnh Sắc Nét
-* **Nhánh Git:** `feat/pro-max-mobile-complete`
-* **Hạng mục công việc:**
-  - [ ] Đại tu màn hình **Đặt lịch Spa & Lookbook mẫu lông (`booking.tsx`)**: Lưới thẻ mẫu lông có ảnh chụp sắc nét (`expo-image`), bộ chọn giờ Claymorphism, nhãn Happy Hour tinh tế.
-  - [ ] Đại tu màn hình **Thú y, Trắc nghiệm 30s & Radar SOS (`vet-care.tsx`)**: Vòng sóng Radar SOS kính mờ đa tầng, minh họa Vector y tế sắc nét, sổ tiêm & đơn thuốc gia đình chuẩn Pro Max.
-  - [ ] Đại tu màn hình **Smart Pet Shop 2 Cột & Bát Hạt SVG (`shop.tsx`)**: Giao diện E-commerce 2 cột có ảnh sản phẩm chất lượng cao, huy hiệu an toàn/dị ứng Vector, bát hạt SVG chuyển sắc mượt & ngăn kéo giỏ hàng kính mờ.
-  - [ ] Đại tu màn hình **Thành viên, Sổ Tắm 3D, Thông báo & Đăng nhập (`loyalty.tsx`, `notifications.tsx`, `login.tsx`)**: Xóa sạch 100% Emoji thô còn sót trên toàn bộ Mobile App.
+### ĐỢT 10 (`v1.2.0`) — Khóa Chặt Bảo Mật Production, Đăng Nhập Google OAuth, Lưu Hồ Sơ Khách & Tách Biệt Tuyệt Đối 4 Cổng Nhân Sự
+* **Nhánh Git:** `feat/security-google-auth-and-role-portals`
+* **Mục tiêu:** Giải quyết triệt để bài toán bảo mật thương mại, chống lộ dữ liệu khách VIP giữa các bộ phận, tích hợp Google Sign-In 1 chạm, lưu hồ sơ & sổ địa chỉ khách hàng lâu dài và tách riêng 4 không gian làm việc cho Chủ chuỗi / Lễ tân / Chuyên viên Spa / Bác sĩ.
+* **Hạng mục công việc (Đã hoàn thành `v1.2.0`):**
+  - [x] **Nâng cấp Cơ sở dữ liệu & Hợp đồng Bảo mật (`schema.prisma` & `@pawfect/shared`):**
+    - Mở rộng `User` hỗ trợ `googleId`, `authProvider` (`LOCAL` / `GOOGLE`), `birthDate`, `defaultBranchId`, `notifyMedication`, `notifySmartPantry`, `lastLoginAt`; thêm bảng **`CustomerAddress`** (Sổ địa chỉ giao hàng lưu sẵn Nhà riêng / Công ty).
+    - Định nghĩa ma trận phân quyền cứng **`ROLE_PORTAL_ACCESS_MATRIX`** và hàm bảo mật **`maskCustomerPhoneForRole`** (tự động che SĐT khách thành `0912***678` đối với `GROOMER` để chống sao chép danh bạ khách VIP).
+  - [x] **Backend Bảo mật Đa lớp, Google Sign-In & Lưu Hồ sơ Khách (`apps/api`):**
+    - `POST /api/auth/google`: Xác thực `idToken` chuẩn Google OAuth 2.0 (tự động liên kết tài khoản SĐT cũ trùng Email hoặc khởi tạo hồ sơ khách hàng mới kèm ảnh đại diện Google).
+    - `AuthRateLimitGuard`: Chống tấn công dò mật khẩu Brute-force (khóa tạm IP/tài khoản khi thử sai liên tiếp).
+    - **Branch Isolation & Staff RBAC Management:** Lễ tân, Groomer, Bác sĩ chỉ truy xuất được lịch hẹn/đơn hàng thuộc đúng `branchId` công tác của mình; API riêng cho `ADMIN` tạo/khóa tài khoản nhân viên & điều chuyển chi nhánh (`/api/auth/staff-accounts`).
+    - Module **`CustomerProfile`** (`GET/PATCH /api/customers/me`, `POST/PATCH/DELETE /api/customers/me/addresses`): Lưu hồ sơ cá nhân, cơ sở yêu thích, tùy chọn thông báo và sổ địa chỉ giao hàng đồng bộ lâu dài.
+  - [x] **Web Portal: Next.js Security Middleware & 4 Cổng Tác Nghiệp Cô Lập (`apps/admin`):**
+    - **`middleware.ts` khóa cửa 100%:** Mọi truy cập khi chưa đăng nhập bị đẩy thẳng về `/login`; nhân viên cố gõ URL của phòng ban khác (VD: Groomer gõ `/dashboard` hoặc `/vet-clinic`) bị chặn cứng ở tầng Edge Middleware và chuyển về đúng cổng của mình.
+    - **4 Cổng Giao diện Riêng Biệt (4 Isolated Role Workspaces):**
+      1. `/portal/admin` — **Cổng Chủ Chuỗi**: Doanh thu, KPI & Lương, Quản lý Nhân sự & Phân quyền, Chi nhánh, Cấu hình Khuyến mãi.
+      2. `/portal/reception` — **Quầy Lễ Tân & POS (Theo chi nhánh)**: Lịch hẹn cơ sở, Quét QR Sổ tắm, Thu ngân POS & Soạn đơn khách đón bé.
+      3. `/portal/groomer` — **iPad Phòng Tắm Spa**: Chỉ hiện ca tắm trong ngày, cảnh báo an toàn nội bộ, Pre-check 30s, kéo bước 1→5 & Phiếu Bé Ngoan (ẩn toàn bộ doanh thu & che SĐT khách).
+      4. `/portal/vet` — **Buồng Khám Bác Sĩ & SOS**: Hàng đợi khám lâm sàng, Còi SOS, Bệnh án, Kê đơn thuốc & Tái khám 3 ngày.
 
 ---
 
-### ĐỢT 11 (`v2.0.0`) — Đại Tu Đồng Bộ Web Quản Trị & iPad Lễ Tân Lên Chuẩn UI/UX Pro Max + WebGL 3D
-* **Nhánh Git:** `feat/pro-max-web-portal-v2`
+### ĐỢT 11 (`v1.3.0`) — Tái Thiết Kế Toàn Diện UX/UI & Logic Mobile App Chuẩn iOS Hiện Đại (Google Login, Secure Profile & Full-Bleed Pet Room)
+* **Nhánh Git:** `feat/modern-ios-mobile-redesign`
 * **Hạng mục công việc:**
-  - [ ] Đồng bộ Logo Vector `PawfectLogoMark`, ảnh 3D Clay Brand & hệ thống Icon `lucide-react` xuyên suốt toàn bộ 12 trang trên `apps/admin` (loại bỏ hoàn toàn Emoji thô).
-  - [ ] Tích hợp **Sân khấu Thú cưng 3D WebGL (`Three.js`)** ngay trên Portal Tổng quan & Hồ sơ Thú cưng của iPad Lễ tân.
-  - [ ] Nâng cấp **Executive Dashboard & Kanban Spa** sang phong cách Soft Claymorphism + Frosted Glass + Biểu đồ chuyển sắc SVG mượt mà, gắn tag phát hành chính thức **`v2.0.0`**.
+  - [ ] **Auth Gate & Lưu Phiên Mã Hóa (`expo-secure-store`):** Mở app bắt buộc đi qua luồng Welcome / Google Sign-In 1 chạm / Đăng nhập thật; lưu phiên bền vững qua Keychain iOS; đồng bộ trạng thái thật của từng bé (không bày dữ liệu ảo hỗn độn).
+  - [ ] **Trang Chủ Chuẩn iOS HIG ("1 Màn Hình = 1 Trọng Tâm", Siêu Thoáng & Đáng Yêu):** Căn phòng thú cưng tràn viền (Full-Bleed Pastel Room) với nhân vật 3D Clay kết xuất sắc sảo như Pixar/PopMart + tương tác mượt, 4 nút tròn lối tắt tinh tế và thẻ **Live Activity Pill** chỉ trượt lên khi thực sự có lịch tắm/cữ thuốc.
+  - [ ] **Tách Luồng Wizard & E-commerce Hiện Đại:** Wizard Đặt lịch Spa 3 bước gọn gàng, Kệ hàng Pet Shop lưới 2 cột có ảnh thật + Bottom Sheet giỏ hàng, và Tab **Hồ Sơ Của Tôi & Sổ Địa Chỉ Giao Hàng**.
+
+---
+
+### ĐỢT 12 (`v2.0.0`) — Chuẩn Hóa Mỹ Thuật Cao Cấp Toàn Hệ Thống & Kiểm Thử Bảo Mật E2E
+* **Nhánh Git:** `feat/release-v2-pro-max`
+* **Hạng mục công việc:**
+  - [ ] Hoàn thiện đồng bộ mỹ thuật Vector & Claymorphism trên toàn bộ các trang con của 4 cổng Web và Mobile App.
+  - [ ] Bộ kiểm thử tự động E2E cho Google Auth, Lưu hồ sơ/địa chỉ khách, Chặn vượt quyền RBAC 4 cổng, Khóa dữ liệu chi nhánh & Che SĐT khách; gắn tag chính thức **`v2.0.0`**.

@@ -10,6 +10,7 @@ import {
   CoatLength,
   CoOwnerRole,
   CreatePetProfileInput,
+  maskCustomerPhoneForRole,
   PetCardDto,
   PetGender,
   PetSpecies,
@@ -101,7 +102,7 @@ export class PetsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return pets.map((pet) => this.mapPetCardDto(pet, staffMode));
+    return pets.map((pet) => this.mapPetCardDto(pet, staffMode, user.role));
   }
 
   async getPetById(user: RequestUser, petId: string): Promise<PetCardDto> {
@@ -138,7 +139,7 @@ export class PetsService {
       }
     }
 
-    return this.mapPetCardDto(pet, staffMode);
+    return this.mapPetCardDto(pet, staffMode, user.role);
   }
 
   async createPet(user: RequestUser, input: CreatePetProfileInput): Promise<PetCardDto> {
@@ -549,6 +550,7 @@ export class PetsService {
         | false;
     },
     includeInternalNotes: boolean,
+    viewerRole: UserRole = UserRole.CUSTOMER,
   ): PetCardDto {
     const formulaSummary = pet.groomingFormula
       ? [
@@ -564,7 +566,7 @@ export class PetsService {
       id: pet.id,
       ownerId: pet.ownerId,
       ownerName: pet.owner.fullName,
-      ownerPhone: pet.owner.phone,
+      ownerPhone: maskCustomerPhoneForRole(pet.owner.phone, viewerRole),
       name: pet.name,
       species: pet.species as unknown as PetSpecies,
       breed: pet.breed,
@@ -598,7 +600,7 @@ export class PetsService {
         inviteCode: c.inviteCode,
         acceptedAt: c.acceptedAt ? c.acceptedAt.toISOString() : null,
         memberName: c.user?.fullName ?? null,
-        memberPhone: c.user?.phone ?? null,
+        memberPhone: c.user?.phone ? maskCustomerPhoneForRole(c.user.phone, viewerRole) : null,
       })),
       unlockedBadges: pet.achievements.map((ach) => ({
         code: ach.badge.code,

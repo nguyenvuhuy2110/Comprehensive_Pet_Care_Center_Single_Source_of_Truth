@@ -225,10 +225,15 @@ export class ShopOrdersService {
     filters: { branchId?: string; status?: string; spaPickupOnly?: boolean },
   ): Promise<OrderCardDto[]> {
     const staffMode = this.isStaff(user.role);
+    const scopedBranchId =
+      staffMode && user.role !== UserRole.ADMIN && user.branchId
+        ? user.branchId
+        : filters.branchId;
+
     const orders = await this.prisma.order.findMany({
       where: {
         ...(staffMode ? {} : { customerId: user.userId }),
-        ...(filters.branchId ? { branchId: filters.branchId } : {}),
+        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
         ...(filters.status ? { status: filters.status as PrismaOrderStatus } : {}),
         ...(filters.spaPickupOnly
           ? { fulfillmentType: PrismaFulfillment.SPA_PICKUP_BUNDLE }

@@ -7,6 +7,7 @@ export interface JwtClaims {
   sub: string;
   phone: string;
   role: UserRole;
+  branchId?: string | null;
   tokenType: 'access' | 'refresh';
   iat: number;
   exp: number;
@@ -27,19 +28,41 @@ function base64UrlDecode(input: string): string {
 export class JwtTokenService {
   constructor(private readonly config: ConfigService) {}
 
-  signAccessToken(user: { id: string; phone: string; role: UserRole }): string {
+  signAccessToken(user: {
+    id: string;
+    phone: string;
+    role: UserRole;
+    branchId?: string | null;
+  }): string {
     const secret = this.config.get<string>('JWT_ACCESS_SECRET', 'pawfect-dev-access-secret');
     return this.sign(
-      { sub: user.id, phone: user.phone, role: user.role, tokenType: 'access' },
+      {
+        sub: user.id,
+        phone: user.phone,
+        role: user.role,
+        branchId: user.branchId ?? null,
+        tokenType: 'access',
+      },
       secret,
       24 * 60 * 60, // 1 ngày
     );
   }
 
-  signRefreshToken(user: { id: string; phone: string; role: UserRole }): string {
+  signRefreshToken(user: {
+    id: string;
+    phone: string;
+    role: UserRole;
+    branchId?: string | null;
+  }): string {
     const secret = this.config.get<string>('JWT_REFRESH_SECRET', 'pawfect-dev-refresh-secret');
     return this.sign(
-      { sub: user.id, phone: user.phone, role: user.role, tokenType: 'refresh' },
+      {
+        sub: user.id,
+        phone: user.phone,
+        role: user.role,
+        branchId: user.branchId ?? null,
+        tokenType: 'refresh',
+      },
       secret,
       30 * 24 * 60 * 60, // 30 ngày
     );

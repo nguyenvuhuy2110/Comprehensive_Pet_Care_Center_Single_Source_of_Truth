@@ -12,6 +12,7 @@ import {
   computeSpaQuoteForPet,
   CreateSpaBookingInput,
   IssueSpaReportCardInput,
+  maskCustomerPhoneForRole,
   PetSpecies,
   PreCheckFlag,
   SaveGroomingFormulaInput,
@@ -41,6 +42,26 @@ export class SpaOperationsService {
 
   private isStaff(role: UserRole): boolean {
     return role !== UserRole.CUSTOMER;
+  }
+
+  private resolveScopedBranchId(user: RequestUser, requestedBranchId?: string): string | undefined {
+    if (this.isStaff(user.role) && user.role !== UserRole.ADMIN && user.branchId) {
+      return user.branchId;
+    }
+    return requestedBranchId;
+  }
+
+  private assertBranchWriteAccess(user: RequestUser, targetBranchId: string): void {
+    if (
+      this.isStaff(user.role) &&
+      user.role !== UserRole.ADMIN &&
+      user.branchId &&
+      user.branchId !== targetBranchId
+    ) {
+      throw new ForbiddenException(
+        'Tài khoản nhân sự chỉ được phép thao tác trên lịch hẹn thuộc đúng cơ sở công tác của mình',
+      );
+    }
   }
 
   private readonly appointmentInclude = {
@@ -207,16 +228,22 @@ export class SpaOperationsService {
           }
         : undefined;
 
+    const scopedBranchId = this.resolveScopedBranchId(user, filters.branchId);
+    const enforceGroomerOwnQueue =
+      user.role === UserRole.GROOMER && filters.assignedStaffUserId === 'MINE';
+
     const list = await this.prisma.appointment.findMany({
       where: {
         service: {
           category: { in: ['SPA_BATH', 'SPA_GROOMING', 'SPA_ADDON'] },
         },
-        ...(filters.branchId ? { branchId: filters.branchId } : {}),
+        ...(scopedBranchId ? { branchId: scopedBranchId } : {}),
         ...(dayRange ? { scheduledAt: dayRange } : {}),
-        ...(filters.assignedStaffUserId
-          ? { assignedStaffUserId: filters.assignedStaffUserId }
-          : {}),
+        ...(enforceGroomerOwnQueue
+          ? { OR: [{ assignedStaffUserId: user.userId }, { assignedStaffUserId: null }] }
+          : filters.assignedStaffUserId
+            ? { assignedStaffUserId: filters.assignedStaffUserId }
+            : {}),
         ...(filters.status
           ? { status: filters.status as PrismaAppointmentStatus }
           : {}),
@@ -240,7 +267,7 @@ export class SpaOperationsService {
       orderBy: { scheduledAt: 'asc' },
     });
 
-    return list.map((item) => this.mapAppointmentDto(item, staffMode));
+    return list.map((item) => this.mapAppointmentDto(item, staffMode, user.role));
   }
 
   async getAppointmentDetail(
@@ -267,7 +294,11 @@ export class SpaOperationsService {
       }
     }
 
-    return this.mapAppointmentDto(appt, staffMode);
+    if (staffMode) {
+      this.assertBranchWriteAccess(user, appt.branchId);
+    }
+
+    return this.mapAppointmentDto(appt, staffMode, user.role);
   }
 
   /**
@@ -438,7 +469,7 @@ export class SpaOperationsService {
       'SPA_PRECHECK',
     );
 
-    const staffDto = this.mapAppointmentDto(updated, true);
+    const staffDto = this.mapAppointmentDto(updated, true, staffUser.role);
     this.gateway.broadcastAppointmentEvent('spa:precheck-submitted', this.mapAppointmentDto(updated, false));
     return staffDto;
   }
@@ -545,7 +576,7 @@ export class SpaOperationsService {
       'spa:stage-updated',
       this.mapAppointmentDto(updated, false),
     );
-    return this.mapAppointmentDto(updated, true);
+    return this.mapAppointmentDto(updated, true, staffUser.role);
   }
 
   // --------------------------------------------------------------------------
@@ -668,7 +699,7 @@ export class SpaOperationsService {
       'spa:report-card-issued',
       this.mapAppointmentDto(updated, false),
     );
-    return this.mapAppointmentDto(updated, true);
+    return this.mapAppointmentDto(updated, true, _staffUser.role);
   }
 
   async rewardSocialShareReportCard(customerUser: RequestUser, appointmentId: string) {
@@ -811,6 +842,7 @@ export class SpaOperationsService {
       } | null;
     },
     includeInternalNotes: boolean,
+    viewerRole: UserRole = UserRole.CUSTOMER,
   ): SpaAppointmentCardDto {
     const firstBefore =
       appt.trackingSteps.find((s) => s.beforeImageUrl)?.beforeImageUrl ??
@@ -826,7 +858,7 @@ export class SpaOperationsService {
       branchName: appt.branch.name,
       customerId: appt.customerId,
       customerName: appt.customer.fullName,
-      customerPhone: appt.customer.phone,
+      customerPhone: maskCustomerPhoneForRole(appt.customer.phone, viewerRole),
       petId: appt.petId,
       petName: appt.pet.name,
       petSpecies: appt.pet.species as unknown as PetSpecies,

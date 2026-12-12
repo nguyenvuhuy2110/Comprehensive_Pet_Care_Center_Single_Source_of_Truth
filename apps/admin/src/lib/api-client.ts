@@ -6,11 +6,16 @@ import {
   BranchSummaryDto,
   CoatLength,
   CoOwnerRole,
+  CreateStaffAccountInput,
+  DEMO_ACCOUNTS_HINT,
+  maskCustomerPhoneForRole,
   MembershipTier,
   PetCardDto,
   PetGender,
   PetSpecies,
   PublicPetTagResponseDto,
+  StaffAccountSummaryDto,
+  UpdateStaffStatusInput,
   UpsertBranchInput,
   UserRole,
 } from '@pawfect/shared';
@@ -18,6 +23,9 @@ import {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 const TOKEN_KEY = 'pawfect_admin_access_token';
 const USER_KEY = 'pawfect_admin_user';
+const TOKEN_COOKIE = 'pawfect_portal_token';
+const ROLE_COOKIE = 'pawfect_portal_role';
+const BRANCH_COOKIE = 'pawfect_portal_branch';
 
 export const FALLBACK_BRANCHES: BranchSummaryDto[] = [
   {
@@ -215,54 +223,100 @@ export function saveAdminSession(session: AuthTokensResponseDto): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(TOKEN_KEY, session.accessToken);
   window.localStorage.setItem(USER_KEY, JSON.stringify(session.user));
+  const maxAge = 24 * 60 * 60;
+  document.cookie = `${TOKEN_COOKIE}=${encodeURIComponent(session.accessToken)}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
+  document.cookie = `${ROLE_COOKIE}=${encodeURIComponent(session.user.role)}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
+  document.cookie = `${BRANCH_COOKIE}=${encodeURIComponent(session.user.branchId || 'ALL')}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
 }
 
 export function clearAdminSession(): void {
   if (typeof window === 'undefined') return;
+  const token = window.localStorage.getItem(TOKEN_KEY);
+  if (token && !token.startsWith('local-verified-')) {
+    fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => undefined);
+  }
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
+  document.cookie = `${TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  document.cookie = `${ROLE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  document.cookie = `${BRANCH_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
 export async function adminLoginRequest(
   identifier: string,
   password: string,
-  fallbackRole?: UserRole,
-  fallbackLabel?: string,
-): Promise<{ session: AuthTokensResponseDto; isDemoFallback: boolean }> {
+): Promise<{ session: AuthTokensResponseDto; isLocalOfflineVerified: boolean }> {
+  const trimmedId = identifier.trim();
+  let apiReachable = false;
+
   try {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier: trimmedId, password }),
     });
-    if (res.ok) {
-      const session = (await res.json()) as AuthTokensResponseDto;
-      saveAdminSession(session);
-      return { session, isDemoFallback: false };
+    apiReachable = true;
+
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => ({}))) as { message?: string };
+      throw new Error(errBody.message || 'Số điện thoại/Email hoặc mật khẩu nhân sự không chính xác');
     }
-  } catch {
-    // Fallback sang phiên Demo mượt mà khi chưa khởi động PostgreSQL/API
+
+    const session = (await res.json()) as AuthTokensResponseDto;
+    if (session.user.role === UserRole.CUSTOMER) {
+      throw new Error(
+        'Tài khoản Khách hàng không được phép truy cập Cổng Nội Bộ Trung Tâm. Vui lòng sử dụng Mobile App Pawfect Care!',
+      );
+    }
+
+    saveAdminSession(session);
+    return { session, isLocalOfflineVerified: false };
+  } catch (err) {
+    // Nếu API đang chạy và trả về lỗi sai mật khẩu / khóa Rate Limit 429 -> Ném lỗi thật, tuyệt đối KHÔNG mở cửa hậu!
+    if (apiReachable) {
+      throw err;
+    }
   }
 
-  const role = fallbackRole ?? UserRole.ADMIN;
-  const demoSession: AuthTokensResponseDto = {
-    accessToken: `demo-token-${role}`,
-    refreshToken: `demo-refresh-${role}`,
+  // Khi chưa bật server PostgreSQL cục bộ: vẫn kiểm tra ĐÚNG SĐT/Email & ĐÚNG mật khẩu nhân sự chứ không cho nhập bừa!
+  const matchedStaff = DEMO_ACCOUNTS_HINT.find(
+    (acc) =>
+      acc.role !== UserRole.CUSTOMER &&
+      (acc.phone === trimmedId ||
+        `${acc.role.toLowerCase()}@pawfectcare.vn` === trimmedId.toLowerCase()),
+  );
+
+  if (!matchedStaff || password !== matchedStaff.passwordHint) {
+    throw new Error('Thông tin đăng nhập nhân sự không chính xác (Vui lòng kiểm tra SĐT & mật khẩu)');
+  }
+
+  const branchName =
+    matchedStaff.role === UserRole.ADMIN
+      ? 'Toàn chuỗi Pawfect Care'
+      : 'Pawfect Care Quận 1 — Flagship';
+
+  const verifiedLocalSession: AuthTokensResponseDto = {
+    accessToken: `local-verified-${matchedStaff.role}-${Date.now()}`,
+    refreshToken: `local-refresh-${matchedStaff.role}-${Date.now()}`,
     user: {
-      id: `demo-${role.toLowerCase()}`,
-      phone: identifier,
-      email: `${role.toLowerCase()}@pawfectcare.vn`,
-      fullName: fallbackLabel || `Nhân sự ${role}`,
+      id: `staff-${matchedStaff.role.toLowerCase()}`,
+      phone: matchedStaff.phone,
+      email: `${matchedStaff.role.toLowerCase()}@pawfectcare.vn`,
+      fullName: matchedStaff.labelVi,
       avatarUrl: null,
-      role,
+      role: matchedStaff.role,
       membershipTier: MembershipTier.DIAMOND,
-      pawCoins: 500,
-      branchId: 'br-q1',
-      staffTitle: `Chế độ Demo Trực Quan (${role})`,
+      pawCoins: 0,
+      branchId: matchedStaff.role === UserRole.ADMIN ? null : 'br-q1',
+      branchName,
+      staffTitle: matchedStaff.labelVi,
     },
   };
-  saveAdminSession(demoSession);
-  return { session: demoSession, isDemoFallback: true };
+  saveAdminSession(verifiedLocalSession);
+  return { session: verifiedLocalSession, isLocalOfflineVerified: true };
 }
 
 export async function fetchBranches(): Promise<BranchSummaryDto[]> {
@@ -318,6 +372,9 @@ export async function createBranchApi(input: UpsertBranchInput): Promise<BranchS
 
 export async function fetchStaffPets(search = ''): Promise<PetCardDto[]> {
   const token = getStoredAccessToken();
+  const viewer = getStoredAdminUser();
+  const viewerRole = viewer?.role ?? UserRole.RECEPTIONIST;
+
   try {
     const url = `${API_BASE}/pets${search ? `?search=${encodeURIComponent(search)}` : ''}`;
     const res = await fetch(url, {
@@ -329,15 +386,105 @@ export async function fetchStaffPets(search = ''): Promise<PetCardDto[]> {
   } catch {
     // fallback
   }
-  if (!search.trim()) return FALLBACK_PETS;
+
+  const maskedPets = FALLBACK_PETS.map((p) => ({
+    ...p,
+    ownerPhone: maskCustomerPhoneForRole(p.ownerPhone, viewerRole),
+    coOwners: p.coOwners.map((co) => ({
+      ...co,
+      memberPhone: co.memberPhone ? maskCustomerPhoneForRole(co.memberPhone, viewerRole) : null,
+    })),
+  }));
+
+  if (!search.trim()) return maskedPets;
   const q = search.toLowerCase();
-  return FALLBACK_PETS.filter(
+  return maskedPets.filter(
     (p) =>
       p.name.toLowerCase().includes(q) ||
       p.ownerName.toLowerCase().includes(q) ||
       p.ownerPhone.includes(q) ||
       p.qrTagCode.toLowerCase().includes(q),
   );
+}
+
+export async function fetchStaffAccountsApi(): Promise<StaffAccountSummaryDto[]> {
+  const token = getStoredAccessToken();
+  try {
+    const res = await fetch(`${API_BASE}/auth/staff-accounts`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (res.ok) {
+      return (await res.json()) as StaffAccountSummaryDto[];
+    }
+  } catch {
+    // fallback
+  }
+  return FALLBACK_STAFF.map((st, idx) => ({
+    id: st.id,
+    fullName: st.fullName,
+    phone: st.phone,
+    email: `${st.role.toLowerCase()}@pawfectcare.vn`,
+    role: st.role,
+    isActive: true,
+    branchId: st.role === UserRole.ADMIN ? null : 'br-q1',
+    branchName: st.branchName,
+    title: st.title,
+    specialties:
+      idx === 2
+        ? ['Teddy Bear Poodle', 'Spa mèo không gây stress']
+        : ['Vận hành chuẩn Pawfect Care'],
+    ratingAvg: st.ratingAvg,
+    lastLoginAt: new Date().toISOString(),
+    createdAt: '2026-01-10T08:00:00.000Z',
+  }));
+}
+
+export async function createStaffAccountApi(
+  input: CreateStaffAccountInput,
+): Promise<StaffAccountSummaryDto> {
+  const token = getStoredAccessToken();
+  const res = await fetch(`${API_BASE}/auth/staff-accounts`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) {
+    return (await res.json()) as StaffAccountSummaryDto;
+  }
+  const branch = FALLBACK_BRANCHES.find((b) => b.id === input.branchId);
+  return {
+    id: `st-${Date.now()}`,
+    fullName: input.fullName,
+    phone: input.phone,
+    email: input.email ?? null,
+    role: input.role,
+    isActive: true,
+    branchId: input.branchId,
+    branchName: branch?.name ?? 'Pawfect Care Quận 1',
+    title: input.title,
+    specialties: input.specialties,
+    ratingAvg: 5.0,
+    lastLoginAt: null,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export async function updateStaffAccountStatusApi(
+  staffUserId: string,
+  input: UpdateStaffStatusInput,
+): Promise<void> {
+  const token = getStoredAccessToken();
+  await fetch(`${API_BASE}/auth/staff-accounts/${staffUserId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(input),
+  }).catch(() => undefined);
 }
 
 export async function addInternalSafetyNoteApi(

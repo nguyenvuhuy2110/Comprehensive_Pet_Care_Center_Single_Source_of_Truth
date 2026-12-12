@@ -52,7 +52,11 @@ export interface AuthUserProfileDto {
   membershipTier: MembershipTier;
   pawCoins: number;
   branchId?: string | null;
+  branchName?: string | null;
   staffTitle?: string | null;
+  googleLinked?: boolean;
+  needsPhoneOnboarding?: boolean;
+  defaultBranchId?: string | null;
 }
 
 export interface AuthTokensResponseDto {
