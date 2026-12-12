@@ -4,6 +4,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { MediaModule } from './common/media/media.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { SchedulerModule } from './common/scheduler/scheduler.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { BranchesModule } from './modules/branches/branches.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -16,6 +18,8 @@ import { HealthModule } from './modules/health/health.module';
     PrismaModule,
     MediaModule,
     SchedulerModule,
+    AuthModule,
+    BranchesModule,
     HealthModule,
   ],
 })
