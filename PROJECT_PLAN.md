@@ -342,18 +342,18 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 * **Nhánh Git:** `chore/release-v1`
 * **Mục tiêu:** Đảm bảo toàn bộ hệ thống chạy mượt mà từ đầu đến cuối, sẵn sàng đưa lên môi trường Internet thật (Cloud API + Web Admin + File cài đặt điện thoại) và hoàn thiện hồ sơ dự án chuyên nghiệp trên GitHub.
 
-#### Hạng mục công việc
-- [ ] Kiểm thử tích hợp & Unit Tests tự động cho các luồng nghiệp vụ trọng yếu:
+#### Hạng mục công việc (Đã hoàn thành `v1.0.0`)
+- [x] Kiểm thử tích hợp & Unit Tests tự động cho các luồng nghiệp vụ trọng yếu:
   1. Tạo Pet ID → Đặt lịch Spa (áp dụng Happy Hour / trừ lượt Sổ tắm Combo) → Biên bản Pre-check 30s → Tiến trình 5 bước → Gom đơn Shop nhận tại quầy → Tích Paw Coins → Đánh giá thợ.
   2. Bấm SOS / Đặt lịch Khám → Bác sĩ lập bệnh án & kê đơn → Cron Job bắn thông báo nhắc giờ uống thuốc & gợi ý mua hạt y tế an toàn không dị ứng.
   3. Kiểm thử các ca ngoại lệ: Hủy lịch hoàn lượt Combo, hủy đơn hoàn tồn kho, ẩn `PetInternalNote` khỏi API khách hàng, quét QR vòng cổ bé đi lạc.
-- [ ] Rà soát đồng bộ UI/UX theo đúng Mục 2.3 (Loading skeletons, Empty states, thông báo lỗi tiếng Việt rõ ràng, responsive mượt trên iPad quầy lễ tân).
-- [ ] Cấu hình sẵn sàng Triển khai Thực tế (Production Deployment Configs):
+- [x] Rà soát đồng bộ UI/UX theo đúng Mục 2.3 (Loading skeletons, Empty states, thông báo lỗi tiếng Việt rõ ràng, responsive mượt trên iPad quầy lễ tân).
+- [x] Cấu hình sẵn sàng Triển khai Thực tế (Production Deployment Configs):
   - Cấu hình deploy Backend (`Dockerfile` / `render.yaml` / `railway.json`) & Migration script cho Cloud PostgreSQL.
   - Cấu hình deploy Web Admin lên Vercel (`next.config`).
   - Cấu hình **Expo EAS (`eas.json`)** để xuất bản cài đặt `.apk` cho Android và hướng dẫn chạy thử tức thì qua **Expo Go** trên cả iPhone & Android.
-- [ ] Hoàn thiện bộ tài liệu bàn giao trong `docs/` (`SETUP_GUIDE.md`, `DEPLOYMENT_GUIDE.md`, `API_OVERVIEW.md`, `DEMO_ACCOUNTS.md`) và cập nhật `README.md` chuẩn chỉnh.
-- [ ] Merge vào `main` và gắn tag phát hành chính thức `v1.0.0`.
+- [x] Hoàn thiện bộ tài liệu bàn giao trong `docs/` (`SETUP_GUIDE.md`, `DEPLOYMENT_GUIDE.md`, `API_OVERVIEW.md`, `DEMO_ACCOUNTS.md`) và cập nhật `README.md` chuẩn chỉnh.
+- [x] Merge vào `main` và gắn tag phát hành chính thức `v1.0.0`.
 
 ---
 
@@ -363,7 +363,7 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 
 | # | Tính năng đặc trưng tạo khác biệt | Nằm ở Đợt | Trạng thái |
 | :-: | :--- | :-: | :-: |
-| 1 | Giao diện chuẩn **Pawfect Pastel & Warm Cream** (Nền kem sữa, chữ nâu cacao, hồng đệm chân, font tròn `Nunito`, thẻ Căn cước Pet ID & minh họa thú cưng xuyên suốt) | Đợt 1 → 8 | [ ] |
+| 1 | Giao diện chuẩn **Pawfect Pastel & Warm Cream** (Nền kem sữa, chữ nâu cacao, hồng đệm chân, font tròn `Nunito`, thẻ Căn cước Pet ID & minh họa thú cưng xuyên suốt) | Đợt 1 → 8 | [x] |
 | 2 | **Hệ thống 10 Hoạt ảnh Thú cưng 60fps** (Nút nảy Jelly Paw, Loading dấu chân bước đi, Mascot thức/ngủ theo giờ, Lật thẻ Pet ID 3D, Bong bóng tắm/Sao lấp lánh, Kéo trượt Before/After, Đóng dấu chân Cộp!, Mưa xương thưởng & Mở hộp quà sinh nhật) | Đợt 1 → 6 | [x] |
 | 3 | Hồ sơ thú cưng trung tâm (Pet ID) + Biểu đồ cân nặng + Khai báo dị ứng | Đợt 2 | [x] |
 | 4 | **Chế độ "Ba Mẹ Cùng Chăm" (Đồng sở hữu gia đình)** — cùng nhận thông báo Spa, quét QR đón bé & chống cho uống thuốc trùng liều | Đợt 2 & 4 | [x] |
