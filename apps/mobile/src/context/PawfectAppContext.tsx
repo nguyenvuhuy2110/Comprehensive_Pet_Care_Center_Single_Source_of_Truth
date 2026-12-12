@@ -5,16 +5,22 @@ import {
   AppointmentStatus,
   AuthTokensResponseDto,
   AuthUserProfileDto,
+  AvatarBadgeItemDto,
+  BirthdayBoxCardDto,
   BoardingSessionCardDto,
   BUSINESS_RULES,
   CoatLength,
   computeSpaQuoteForPet,
   CoOwnerRole,
+  CustomerComboPassCardDto,
+  DEFAULT_AVATAR_BADGES,
   GroomingStyleDto,
+  GrowthMilestoneItemDto,
   MedicalRecordCardDto,
   MembershipTier,
   OrderFulfillmentType,
   PetAgeGroup,
+  PetAnnualWrappedDto,
   PetCardDto,
   PetGender,
   PetSpecies,
@@ -578,6 +584,16 @@ interface PawfectMobileContextValue {
   clearShopCart: () => void;
   placeShopOrderAndRefillBowl: () => Promise<{ orderCode: string; earnedCoins: number }>;
   oneTapRefillSmartPantry: () => void;
+  familyComboPass: CustomerComboPassCardDto;
+  lastSlammedStampIdx: number | null;
+  slamNextComboStamp: () => string;
+  avatarBadgesCatalog: AvatarBadgeItemDto[];
+  unlockOrEquipAvatarBadge: (badgeCode: string) => string;
+  activeBirthdayBox: BirthdayBoxCardDto;
+  unboxBirthdayGift: () => void;
+  redeemCoinVoucher: (voucherCode: string, coinCost: number) => string;
+  growthTimeline: GrowthMilestoneItemDto[];
+  annualWrapped: PetAnnualWrappedDto;
   loginCustomer: (identifier: string, password: string) => Promise<void>;
   registerCustomer: (fullName: string, phone: string, password: string) => Promise<void>;
   logoutCustomer: () => void;
@@ -642,6 +658,23 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   );
   const [pantryBowlsMap, setPantryBowlsMap] =
     useState<Record<string, SmartPantryBowlDto>>(INITIAL_PANTRY_BOWLS);
+  const [familyComboPass, setFamilyComboPass] = useState<CustomerComboPassCardDto>({
+    id: 'pass-mochi-01',
+    passQrCode: 'STAMP-MOCHI-8899',
+    comboName: 'Sổ Tắm Đóng Dấu Chân: Mua 10 Tặng 2 Buổi',
+    serviceName: 'Tắm Thảo Dược & Vệ Sinh 8 Bước',
+    ownerName: 'Mẹ Thảo Vy & Ba Gia Bảo',
+    petId: 'pet-mochi',
+    petName: 'Mochi',
+    totalSessions: 12,
+    usedSessions: 4,
+    remainingSessions: 8,
+    expiresAt: new Date(Date.now() + 290 * 86_400_000).toISOString(),
+    purchasedAt: new Date(Date.now() - 75 * 86_400_000).toISOString(),
+    familyCoOwnersAllowed: ['Ba Gia Bảo'],
+  });
+  const [lastSlammedStampIdx, setLastSlammedStampIdx] = useState<number | null>(null);
+  const [claimedBirthdayPets, setClaimedBirthdayPets] = useState<Record<string, boolean>>({});
 
   const vaccinationsList = [
     {
@@ -1082,6 +1115,155 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     return { orderCode, earnedCoins };
   };
 
+  const slamNextComboStamp = (): string => {
+    if (familyComboPass.usedSessions >= familyComboPass.totalSessions) {
+      setFamilyComboPass((prev) => ({
+        ...prev,
+        usedSessions: 1,
+        remainingSessions: prev.totalSessions - 1,
+      }));
+      setLastSlammedStampIdx(0);
+      return '🔄 Đã mở quyển Sổ tắm mới tinh và đóng dấu buổi đầu tiên!';
+    }
+
+    const slammedIdx = familyComboPass.usedSessions;
+    const nextUsed = slammedIdx + 1;
+    setFamilyComboPass((prev) => ({
+      ...prev,
+      usedSessions: nextUsed,
+      remainingSessions: prev.totalSessions - nextUsed,
+    }));
+    setLastSlammedStampIdx(slammedIdx);
+    return `🐾 CỘP! Đã đóng dấu chân buổi thứ ${nextUsed}/${familyComboPass.totalSessions}!`;
+  };
+
+  const avatarBadgesCatalog: AvatarBadgeItemDto[] = DEFAULT_AVATAR_BADGES.map((b, i) => {
+    const unlocked =
+      selectedPet.unlockedBadges.some((u) => u.code === b.code) || b.code === 'BRAVE_VACCINE_HERO';
+    return {
+      id: `bdg-${i}`,
+      code: b.code,
+      name: b.nameVi,
+      description: b.unlockRuleVi,
+      iconEmoji: b.emoji,
+      coinCost: i === 2 ? 120 : 50,
+      unlockCondition: b.unlockRuleVi,
+      isUnlocked: unlocked,
+      isEquipped: selectedPet.equippedFrameCode === b.code,
+    };
+  });
+
+  const unlockOrEquipAvatarBadge = (badgeCode: string): string => {
+    const meta = DEFAULT_AVATAR_BADGES.find((b) => b.code === badgeCode);
+    if (!meta) return '';
+
+    const alreadyUnlocked = selectedPet.unlockedBadges.some((u) => u.code === badgeCode);
+    if (!alreadyUnlocked) {
+      const cost = badgeCode === 'ROYAL_BOSS_CROWN' ? 120 : 50;
+      if ((user?.pawCoins ?? 0) < cost) {
+        return `⚠️ Cần ${cost} Paw Coins để mở khóa "${meta.nameVi}"!`;
+      }
+      setUser((prev) => (prev ? { ...prev, pawCoins: prev.pawCoins - cost } : prev));
+    }
+
+    setPets((prev) =>
+      prev.map((p) =>
+        p.id === selectedPet.id
+          ? {
+              ...p,
+              equippedFrameCode: badgeCode,
+              unlockedBadges: alreadyUnlocked
+                ? [
+                    { code: meta.code, name: meta.nameVi, iconEmoji: meta.emoji },
+                    ...p.unlockedBadges.filter((u) => u.code !== badgeCode),
+                  ]
+                : [
+                    { code: meta.code, name: meta.nameVi, iconEmoji: meta.emoji },
+                    ...p.unlockedBadges,
+                  ],
+            }
+          : p,
+      ),
+    );
+    return `${meta.emoji} Đã gắn phụ kiện "${meta.nameVi}" lên Thẻ Căn Cước 3D của bé ${selectedPet.name}!`;
+  };
+
+  const activeBirthdayBox: BirthdayBoxCardDto = {
+    id: `bday-${selectedPet.id}`,
+    petId: selectedPet.id,
+    petName: selectedPet.name,
+    petSpecies: selectedPet.species,
+    birthYear: 2026,
+    boxTitle: `🎂 Hộp Quà Sinh Nhật Thiết Kế Riêng Mừng Tuổi Mới Của ${selectedPet.name}`,
+    giftItemsSummary:
+      selectedPet.species === PetSpecies.CAT
+        ? 'Bánh sinh nhật pate cá hồi tươi + Cá bông nhồi cỏ mèo Catnip + 4 thanh súp CIAO'
+        : `Bánh sinh nhật ức vịt không đường + Thú bông Croissant sột soạt (cỡ hàm ${selectedPet.weightKg}kg) + Nơ cổ dự tiệc`,
+    specialPriceVnd: 199000,
+    freeBonusNote: 'Tặng kèm 1 suất Sục Bồn Sữa Thảo Dược Ozone trị giá 120.000đ!',
+    isClaimed: Boolean(claimedBirthdayPets[selectedPet.id]),
+    expiresAt: new Date(Date.now() + 21 * 86_400_000).toISOString(),
+  };
+
+  const unboxBirthdayGift = () => {
+    setClaimedBirthdayPets((prev) => ({ ...prev, [selectedPet.id]: true }));
+  };
+
+  const redeemCoinVoucher = (voucherCode: string, coinCost: number): string => {
+    if ((user?.pawCoins ?? 0) < coinCost) {
+      return `⚠️ Bạn cần ${coinCost} Paw Coins để đổi mã ${voucherCode}!`;
+    }
+    setUser((prev) => (prev ? { ...prev, pawCoins: prev.pawCoins - coinCost } : prev));
+    return `🎁 Đổi thành công mã ưu đãi ${voucherCode}!`;
+  };
+
+  const growthTimeline: GrowthMilestoneItemDto[] = [
+    ...selectedPet.weightLogs.map((w) => ({
+      id: `tl-${w.id}`,
+      dateIso: w.recordedAt,
+      category: 'WEIGHT' as const,
+      titleVi: `Cân nặng đạt ${w.weightKg} kg`,
+      subtitleVi: w.note || 'Bé lớn khôn tròn trịa từng tháng',
+      emoji: '⚖️',
+    })),
+    {
+      id: 'tl-vac',
+      dateIso: '2026-05-20T00:00:00.000Z',
+      category: 'BRAVE_VACCINE' as const,
+      titleVi: 'Dũng Sĩ Tiêm Phòng Không Khóc Tiếng Nào!',
+      subtitleVi: 'Hoàn thành mũi Vaccine định kỳ tại Pawfect Care Quận 1',
+      emoji: '🛡️',
+    },
+    {
+      id: 'tl-spa',
+      dateIso: '2026-11-28T00:00:00.000Z',
+      category: 'SPA_MAKEOVER' as const,
+      titleVi: 'Nhận Phiếu Bé Ngoan 5 Sao & Hương Đào Sữa',
+      subtitleVi: selectedPet.preferredStyleSummary || 'Thơm phức sạch bông!',
+      emoji: '🌸',
+    },
+  ].sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+
+  const startW = selectedPet.weightLogs[0]?.weightKg ?? selectedPet.weightKg;
+  const annualWrapped: PetAnnualWrappedDto = {
+    petId: selectedPet.id,
+    petName: selectedPet.name,
+    species: selectedPet.species,
+    breed: selectedPet.breed,
+    year: 2026,
+    totalSpaVisits: 14,
+    startWeightKg: startW,
+    currentWeightKg: selectedPet.weightKg,
+    weightDeltaKg: Number((selectedPet.weightKg - startW).toFixed(1)),
+    vaccinesCompleted: 2,
+    totalKibbleKgChomped: selectedPet.species === PetSpecies.CAT ? 16.4 : 18.5,
+    favoriteSpaScent: 'Đào sữa ngọt ngào (Peach Milk)',
+    bossTitleAwardVi:
+      selectedPet.species === PetSpecies.CAT
+        ? 'Hoàng Thượng Chăm Đi Spa Nhất Năm 👑'
+        : 'Cục Bông Thơm Phức & Dũng Sĩ Ngoan Nhất Tiệm 🏆',
+  };
+
   return (
     <PawfectMobileContext.Provider
       value={{
@@ -1106,6 +1288,16 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
         clearShopCart,
         placeShopOrderAndRefillBowl,
         oneTapRefillSmartPantry,
+        familyComboPass,
+        lastSlammedStampIdx,
+        slamNextComboStamp,
+        avatarBadgesCatalog,
+        unlockOrEquipAvatarBadge,
+        activeBirthdayBox,
+        unboxBirthdayGift,
+        redeemCoinVoucher,
+        growthTimeline,
+        annualWrapped,
         loginCustomer,
         registerCustomer,
         logoutCustomer,
