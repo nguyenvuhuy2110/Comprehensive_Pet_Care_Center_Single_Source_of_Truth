@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { PAWFECT_THEME, PetSpecies } from '@pawfect/shared';
 import {
   AnimatedSegmentedTabs,
   QIAOMU_TOKENS,
+  QiaomuSubScreenHeader,
   StaggerReveal,
   TactilePressable,
 } from '@/components/pawfect/AnimateUiPrimitives';
@@ -22,6 +24,7 @@ import { PetSoundboardPanel } from '@/components/pawfect/PetSoundboardPanel';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
 
 export default function MyPetsTab() {
+  const router = useRouter();
   const {
     pets,
     selectedPet,
@@ -49,35 +52,26 @@ export default function MyPetsTab() {
   const maxWeight = Math.max(...selectedPet.weightLogs.map((w) => w.weightKg), 1);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.headerRow}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <View style={styles.headerIconCircle}>
-              <PetVectorIcon
-                name="pet-id-collar"
-                size={23}
-                color={QIAOMU_TOKENS.palette.inkPrimary}
-                secondaryColor={QIAOMU_TOKENS.palette.coralPrimary}
-              />
-            </View>
-            <View>
-              <Text style={styles.eyebrow}>HỒ SƠ ĐỊNH DANH 3D</Text>
-              <Text style={styles.pageTitle}>Căn Cước Hologram</Text>
-            </View>
-          </View>
-          <TactilePressable
-            scaleTo={0.93}
-            haptic="selection"
-            onPress={() => setShowAddModal((v) => !v)}
-            style={styles.addBtn}
-          >
-            <Text style={styles.addBtnText}>{showAddModal ? 'Đóng' : '+ Thêm bé'}</Text>
-          </TactilePressable>
-        </View>
+        <QiaomuSubScreenHeader
+          eyebrow="HỒ SƠ ĐỊNH DANH 3D"
+          title="Căn Cước Hologram"
+          onBack={() => router.push('/(tabs)')}
+          rightSlot={
+            <TactilePressable
+              scaleTo={0.93}
+              haptic="selection"
+              onPress={() => setShowAddModal((v) => !v)}
+              style={styles.addBtn}
+            >
+              <Text style={styles.addBtnText}>{showAddModal ? 'Đóng' : '+ Thêm bé'}</Text>
+            </TactilePressable>
+          }
+        />
 
         <PetBubbleSwitcher pets={pets} selectedPetId={selectedPet.id} onSelect={selectPet} />
 

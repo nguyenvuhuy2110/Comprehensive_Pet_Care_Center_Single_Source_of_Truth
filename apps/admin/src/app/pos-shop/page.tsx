@@ -14,6 +14,7 @@ import {
 import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import {
   cancelOrderRestoreStockApi,
+  createPosOrderLiveApi,
   FALLBACK_SHOP_PRODUCTS,
   fetchAdminOrders,
   updateOrderStatusApi,
@@ -27,10 +28,18 @@ export default function PosAndOrdersPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    void (async () => {
+    async function load() {
       const list = await fetchAdminOrders();
       setOrders(list);
-    })();
+    }
+    void load();
+    const onLive = () => void load();
+    window.addEventListener('pawfect:live-update', onLive);
+    window.addEventListener('pawfect:branch-filter-changed', onLive);
+    return () => {
+      window.removeEventListener('pawfect:live-update', onLive);
+      window.removeEventListener('pawfect:branch-filter-changed', onLive);
+    };
   }, []);
 
   const posTotal = posCart.reduce(
@@ -54,8 +63,24 @@ export default function PosAndOrdersPage() {
     });
   }
 
-  function handleCheckoutPosOrder() {
+  async function handleCheckoutPosOrder() {
     if (posCart.length === 0) return;
+    const liveCreated = await createPosOrderLiveApi({
+      items: posCart.map((c) => ({
+        productId: c.product.id,
+        productName: c.product.name,
+        quantity: c.qty,
+        unitPriceVnd: c.product.effectivePriceVnd,
+      })),
+    });
+    if (liveCreated) {
+      setOrders((prev) => [liveCreated, ...prev.filter((o) => o.id !== liveCreated.id)]);
+      setPosCart([]);
+      setToast(
+        `Đã thu tiền đơn POS ${liveCreated.orderCode} (${liveCreated.totalVnd.toLocaleString('vi-VN')}đ) tại ${liveCreated.branchName} & đồng bộ Realtime cho Chủ chuỗi!`,
+      );
+      return;
+    }
     const code = `POS-${Math.floor(1000 + Math.random() * 9000)}`;
     const newOrder: OrderCardDto = {
       id: `ord-${Date.now()}`,

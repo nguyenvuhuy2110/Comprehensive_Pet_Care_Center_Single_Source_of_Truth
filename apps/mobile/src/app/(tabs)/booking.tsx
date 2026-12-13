@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -26,13 +26,18 @@ import { usePawfectMobile } from '@/context/PawfectAppContext';
 const BRANCH_OPTIONS = [
   {
     id: 'br-q1',
-    name: 'Pawfect Flagship Quận 1',
+    name: 'Cơ sở Quận 1 (Flagship)',
     address: '128 Nguyễn Thị Minh Khai, Quận 1',
   },
   {
     id: 'br-td',
-    name: 'Pawfect Thảo Điền Boutique',
+    name: 'Cơ sở Thảo Điền',
     address: '45 Xuân Thủy, Thảo Điền',
+  },
+  {
+    id: 'br-q7',
+    name: 'Cơ sở Phú Mỹ Hưng Q.7',
+    address: '88 Nguyễn Lương Bằng, Quận 7',
   },
 ];
 
@@ -91,7 +96,7 @@ export default function SpaBookingWizardTab() {
   const matchingStyles = lookbookStyles.filter((st) => st.species === selectedPet.species);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
       <BoneAndPawConfetti triggerKey={confettiKey} />
 
       <ScrollView
@@ -131,7 +136,7 @@ export default function SpaBookingWizardTab() {
             <PetBubbleSwitcher pets={pets} selectedPetId={selectedPet.id} onSelect={selectPet} />
 
             <Text style={styles.sectionLabel}>Cơ sở phục vụ</Text>
-            <View style={styles.branchRow}>
+            <View style={styles.listGap}>
               {BRANCH_OPTIONS.map((b) => {
                 const active = b.id === branchId;
                 return (
@@ -139,7 +144,6 @@ export default function SpaBookingWizardTab() {
                     key={b.id}
                     haptic="selection"
                     onPress={() => setBranchId(b.id)}
-                    style={{ flex: 1 }}
                   >
                     <View style={[styles.branchCard, active ? styles.cardSelected : null]}>
                       <Text style={styles.branchTitle}>{b.name}</Text>

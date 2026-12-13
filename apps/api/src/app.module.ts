@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { LiveCenterModule } from './common/live-center/live-center.module';
 import { MediaModule } from './common/media/media.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { SchedulerModule } from './common/scheduler/scheduler.module';
@@ -25,6 +26,7 @@ import { VetModule } from './modules/vet/vet.module';
     MediaModule,
     SchedulerModule,
     AuthModule,
+    LiveCenterModule,
     BranchesModule,
     PetsModule,
     SpaModule,

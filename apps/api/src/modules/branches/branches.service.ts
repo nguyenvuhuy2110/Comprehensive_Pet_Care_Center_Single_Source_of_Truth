@@ -1,12 +1,24 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { BranchSummaryDto, UpsertBranchInput } from '@pawfect/shared';
+import { LiveCenterStoreService } from '../../common/live-center/live-center.store';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class BranchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly liveStore?: LiveCenterStoreService,
+  ) {}
+
+  private get useLiveStore(): boolean {
+    return Boolean(this.liveStore && this.prisma.isDatabaseConnected === false);
+  }
 
   async listBranches(includeInactive = false): Promise<BranchSummaryDto[]> {
+    if (this.useLiveStore) {
+      const list = this.liveStore!.listBranches();
+      return includeInactive ? list : list.filter((b) => b.isActive);
+    }
     const branches = await this.prisma.branch.findMany({
       where: includeInactive ? undefined : { isActive: true },
       include: { _count: { select: { staffProfiles: true } } },
@@ -53,6 +65,9 @@ export class BranchesService {
   }
 
   async createBranch(actorUserId: string, input: UpsertBranchInput) {
+    if (this.useLiveStore) {
+      return this.liveStore!.createBranch(input);
+    }
     const existing = await this.prisma.branch.findUnique({ where: { code: input.code } });
     if (existing) {
       throw new ConflictException(`Mã chi nhánh ${input.code} đã tồn tại`);

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
   OrderFulfillmentType,
@@ -8,11 +9,15 @@ import {
   SPA_STAGE_TIMELINE,
   SpaStage,
 } from '@pawfect/shared';
+import {
+  QIAOMU_TOKENS,
+  QiaomuSubScreenHeader,
+  StaggerReveal,
+  TactilePressable,
+} from '@/components/pawfect/AnimateUiPrimitives';
 import { BoneAndPawConfetti } from '@/components/pawfect/BoneAndPawConfetti';
 import { CatPawBeforeAfterSlider } from '@/components/pawfect/CatPawBeforeAfterSlider';
-import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
 import { FullBleedPetSanctuary } from '@/components/pawfect/FullBleedPetSanctuary';
-import { JellyPawButton } from '@/components/pawfect/JellyPawButton';
 import { LiveSpaStageAnimator } from '@/components/pawfect/LiveSpaStageAnimator';
 import { PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { SpaReportCardView } from '@/components/pawfect/SpaReportCardView';
@@ -32,85 +37,90 @@ export default function LiveSpaTrackerTab() {
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const currentStage = activeSpaAppointment.currentSpaStage || SpaStage.CHECKED_IN;
-  const activeIndex = SPA_STAGE_TIMELINE.findIndex((s) => s.stage === currentStage);
+  const activeIndex = Math.max(
+    0,
+    SPA_STAGE_TIMELINE.findIndex((s) => s.stage === currentStage),
+  );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
       <BoneAndPawConfetti triggerKey={confettiKey} />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerRow}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <PetVectorIcon
-              name="bath-tub"
-              size={28}
-              color={PAWFECT_THEME.colors.textCocoa}
-              secondaryColor={PAWFECT_THEME.colors.secondaryMintBubble}
-            />
-            <View>
-              <Text style={styles.pageTitle}>Phòng Tắm Spa 3D</Text>
-              <Text style={styles.metaText}>
-                Mã lịch: {activeSpaAppointment.bookingCode} • {activeSpaAppointment.branchName}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        <QiaomuSubScreenHeader
+          eyebrow={`LIVE SPA • ${activeSpaAppointment.bookingCode}`}
+          title="Phòng Tắm Spa 3D"
+          onBack={() => router.push('/(tabs)')}
+          rightSlot={
+            <View style={styles.durationPill}>
+              <Text style={styles.durationText}>
+                {activeSpaAppointment.estimatedDurationMin} phút
               </Text>
             </View>
-          </View>
-          <Text style={styles.durationBadge}>
-            {activeSpaAppointment.estimatedDurationMin} phút
-          </Text>
-        </View>
-
-        {/* SÂN KHẤU BỒN TẮM XÀ PHÒNG 3D CLAY PIXAR TƯƠNG TÁC */}
-        <FullBleedPetSanctuary
-          petName={activeSpaAppointment.petName}
-          species={activeSpaAppointment.petSpecies}
-          breed={activeSpaAppointment.petBreed}
-          weightKg={activeSpaAppointment.petWeightKg}
-          mode="SPA_BATH"
+          }
         />
 
-        {/* 1. BIÊN BẢN KIỂM TRA DA/LÔNG 30 GIÂY TRƯỚC SPA */}
+        <Text style={styles.branchSubText}>{activeSpaAppointment.branchName}</Text>
+
+        {/* SÂN KHẤU BỒN TẮM XÀ PHÒNG 3D PIXAR */}
+        <StaggerReveal index={0}>
+          <FullBleedPetSanctuary
+            petName={activeSpaAppointment.petName}
+            species={activeSpaAppointment.petSpecies}
+            breed={activeSpaAppointment.petBreed}
+            weightKg={activeSpaAppointment.petWeightKg}
+            mode="SPA_BATH"
+          />
+        </StaggerReveal>
+
+        {/* 1. BIÊN BẢN KIỂM TRA DA/LÔNG 30 GIÂY TRƯỚC TẮM */}
         {activeSpaAppointment.preCheck && (
-          <ChubbyCard
-            backgroundColor={
-              activeSpaAppointment.preCheck.customerConfirmedAt
-                ? PAWFECT_THEME.colors.secondaryMintSoft
-                : PAWFECT_THEME.colors.accentButterSoft
-            }
+          <StaggerReveal
+            index={1}
+            style={[
+              styles.cleanCard,
+              {
+                backgroundColor: activeSpaAppointment.preCheck.customerConfirmedAt
+                  ? '#EAFBF7'
+                  : '#FFF8E6',
+              },
+            ]}
           >
-            <Text style={styles.cardTitle}>📋 Biên Bản Kiểm Tra 30s Trước Tắm</Text>
+            <Text style={styles.cardTitle}>Biên Bản Kiểm Tra 30s Trước Tắm</Text>
             <View style={styles.flagsWrap}>
               {activeSpaAppointment.preCheck.flags.map((flag) => (
                 <View key={flag} style={styles.flagPill}>
-                  <Text style={styles.flagText}>
-                    {PRECHECK_FLAG_META[flag].emoji} {PRECHECK_FLAG_META[flag].labelVi}
-                  </Text>
+                  <Text style={styles.flagText}>{PRECHECK_FLAG_META[flag].labelVi}</Text>
                 </View>
               ))}
             </View>
             {activeSpaAppointment.preCheck.staffNote && (
               <Text style={styles.noteText}>
-                💬 Ghi chú của cô Groomer: &ldquo;{activeSpaAppointment.preCheck.staffNote}&rdquo;
+                Ghi chú Groomer: &ldquo;{activeSpaAppointment.preCheck.staffNote}&rdquo;
               </Text>
             )}
 
             {activeSpaAppointment.preCheck.customerConfirmedAt ? (
               <Text style={styles.confirmedBadge}>
-                ✅ Ba Mẹ đã xác nhận tình trạng da lông trước tắm
+                ✓ Ba Mẹ đã xác nhận tình trạng da lông trước tắm (Đã báo sang iPad Groomer!)
               </Text>
             ) : (
-              <JellyPawButton
-                variant="mint"
-                emoji="👍"
-                label="Ba Mẹ Đã Xem & Xác Nhận 1 Chạm"
+              <TactilePressable
+                haptic="medium"
                 onPress={confirmSpaPreCheckOneTap}
-                style={{ marginTop: 10 }}
-              />
+                style={styles.mintBtn}
+              >
+                <Text style={styles.mintBtnText}>Ba Mẹ Đã Xem &amp; Xác Nhận 1 Chạm</Text>
+              </TactilePressable>
             )}
-          </ChubbyCard>
+          </StaggerReveal>
         )}
 
-        {/* 2. THANH TIẾN TRÌNH 5 BƯỚC DẤU CHÂN & HOẠT ẢNH BỌT TẮM / SAO LẤP LÁNH */}
-        <ChubbyCard>
+        {/* 2. THANH TIẾN TRÌNH 5 BƯỚC REALTIME TỪ PHÒNG SPA */}
+        <StaggerReveal index={2} style={styles.cleanCard}>
           <View style={styles.pawStepper}>
             {SPA_STAGE_TIMELINE.map((item, idx) => {
               const reached = idx <= activeIndex;
@@ -120,11 +130,15 @@ export default function LiveSpaTrackerTab() {
                   key={item.stage}
                   style={[
                     styles.pawStepNode,
-                    reached ? styles.pawStepNodeReached : undefined,
-                    isCurrent ? styles.pawStepNodeCurrent : undefined,
+                    reached ? styles.pawStepNodeReached : null,
+                    isCurrent ? styles.pawStepNodeCurrent : null,
                   ]}
                 >
-                  <Text style={{ fontSize: 19 }}>{isCurrent ? item.emoji : '🐾'}</Text>
+                  <PetVectorIcon
+                    name={idx === 1 ? 'sponge-foam' : idx === 2 ? 'hair-dryer' : 'spa-scissors'}
+                    size={18}
+                    color={reached ? QIAOMU_TOKENS.palette.inkPrimary : '#B9A392'}
+                  />
                   <Text style={styles.stepMiniLabel}>B.{item.stepIndex}</Text>
                 </View>
               );
@@ -137,47 +151,47 @@ export default function LiveSpaTrackerTab() {
             stage={currentStage}
           />
 
-          <JellyPawButton
-            variant="peach"
-            emoji="✨"
-            label="Mô phỏng chuyển bước Spa tiếp theo"
+          <TactilePressable
+            haptic="selection"
             onPress={cycleLiveSpaStagePreview}
-            style={{ marginTop: 12 }}
-          />
-        </ChubbyCard>
+            style={styles.secondaryBtn}
+          >
+            <Text style={styles.secondaryBtnText}>Xem thử hiệu ứng bước tiếp theo</Text>
+          </TactilePressable>
+        </StaggerReveal>
 
-        {/* BANNER THÔNG MINH ĐỢT 5: GOM ĐƠN SHOP NHẬN NGAY LÚC ĐÓN BÉ ĐI SPA (-5% + 0Đ SHIP) */}
-        <ChubbyCard backgroundColor={PAWFECT_THEME.colors.accentButterSoft}>
+        {/* 3. GOM ĐƠN ĐÓN BÉ SPA (-5% + 0Đ SHIP) */}
+        <StaggerReveal index={3} style={[styles.cleanCard, { backgroundColor: '#FFF7E3' }]}>
           <Text style={styles.cardTitle}>
-            🛍️ Tiện Tay Gom Đơn Nhận Lúc Đón {activeSpaAppointment.petName}!
+            Tiện Tay Gom Đơn Nhận Lúc Đón {activeSpaAppointment.petName} (-5%)
           </Text>
           <Text style={styles.noteText}>
-            Trong lúc chờ bé tắm thơm, Ba Mẹ chọn thêm Hạt/Cát/Đồ chơi để Lễ tân gói sẵn ở quầy lúc
-            đón bé nhé — Giảm ngay 5% &amp; 0đ phí ship!
+            Chọn thêm Hạt/Cát/Đồ chơi để Lễ tân gói sẵn tại quầy lúc đón bé — Giảm ngay 5% &amp;
+            0đ phí giao hàng!
           </Text>
-          <JellyPawButton
-            variant="mint"
-            emoji="🥣"
-            label="Chọn Đồ Gói Sẵn Ở Quầy (-5% Ngay)"
+          <TactilePressable
+            haptic="medium"
             onPress={() => {
               setFulfillmentMode(OrderFulfillmentType.SPA_PICKUP_BUNDLE);
               router.push('/(tabs)/shop');
             }}
-            style={{ marginTop: 10 }}
-          />
-        </ChubbyCard>
+            style={styles.coralBtn}
+          >
+            <Text style={styles.coralBtnText}>Chọn Đồ Gói Sẵn Ở Quầy (-5% Ngay)</Text>
+          </TactilePressable>
+        </StaggerReveal>
 
-        {/* 3. THANH KÉO BÀN CHÂN MÈO XEM ẢNH BEFORE / AFTER DÁN STICKER */}
-        <ChubbyCard>
-          <Text style={styles.cardTitle}>📸 Kéo Bàn Chân Mèo Xem Before / After</Text>
+        {/* 4. THANH KÉO BEFORE / AFTER */}
+        <StaggerReveal index={4} style={styles.cleanCard}>
+          <Text style={styles.cardTitle}>Kéo Xem Diện Mạo Before / After</Text>
           <CatPawBeforeAfterSlider
             petName={activeSpaAppointment.petName}
             species={activeSpaAppointment.petSpecies}
             styleName={activeSpaAppointment.groomingStyleName}
           />
-        </ChubbyCard>
+        </StaggerReveal>
 
-        {/* 4. THIỆP "PHIẾU BÉ NGOAN ĐI SPA" ĐÓNG DẤU BÔNG HOA HỒNG */}
+        {/* 5. PHIẾU BÉ NGOAN ĐI SPA */}
         {activeSpaAppointment.spaReportCard && (
           <>
             <SpaReportCardView
@@ -196,21 +210,6 @@ export default function LiveSpaTrackerTab() {
             )}
           </>
         )}
-
-        {/* 5. ĐÁNH GIÁ SAO & NHẬN XÉT CHO CHUYÊN VIÊN GROOMER / BÁC SĨ */}
-        <ChubbyCard>
-          <Text style={styles.cardTitle}>⭐ Đánh Giá Chuyên Viên Spa &amp; Nhận +5 Paw Coins</Text>
-          <Text style={styles.metaText}>
-            Hài lòng với tay nghề của {activeSpaAppointment.assignedStaffName || 'Chuyên viên Spa'}?
-            Gửi đánh giá sao xác thực để ghi nhận KPI cho thợ và nhận thêm xu xương thưởng nhé!
-          </Text>
-          <JellyPawButton
-            emoji="🌟"
-            label="Chấm Sao & Viết Nhận Xét Ngay"
-            onPress={() => router.push('/(tabs)/notifications')}
-            style={{ marginTop: 10 }}
-          />
-        </ChubbyCard>
       </ScrollView>
     </SafeAreaView>
   );
@@ -219,41 +218,50 @@ export default function LiveSpaTrackerTab() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: PAWFECT_THEME.colors.backgroundCream,
+    backgroundColor: QIAOMU_TOKENS.palette.canvasWarm,
   },
   content: {
-    padding: 18,
-    paddingBottom: 116,
-    gap: 14,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 118,
+    gap: 13,
   },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  branchSubText: {
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
+    fontSize: 12,
+    fontWeight: '700',
+    color: QIAOMU_TOKENS.palette.inkSecondary,
+    marginTop: -6,
   },
-  pageTitle: {
-    fontSize: 21,
+  durationPill: {
+    backgroundColor: '#F3EBFF',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 99,
+  },
+  durationText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 11.5,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: '#6D42C7',
   },
-  metaText: {
-    fontSize: 12,
-    color: PAWFECT_THEME.colors.textLatte,
-    fontWeight: '600',
-  },
-  durationBadge: {
-    backgroundColor: PAWFECT_THEME.colors.accentLavenderSoft,
-    color: PAWFECT_THEME.colors.textCocoa,
-    fontWeight: '800',
-    fontSize: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: PAWFECT_THEME.radii.pill,
+  cleanCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 26,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
+    shadowColor: '#B88967',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 2,
   },
   cardTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginBottom: 8,
   },
   flagsWrap: {
@@ -267,22 +275,69 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
   },
   flagText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   noteText: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 12.5,
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     lineHeight: 18,
   },
   confirmedBadge: {
     marginTop: 8,
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.secondaryMintDark,
+    color: '#1E7B70',
+  },
+  mintBtn: {
+    marginTop: 10,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: QIAOMU_TOKENS.palette.mintAccent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mintBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '900',
+  },
+  coralBtn: {
+    marginTop: 10,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coralBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '900',
+  },
+  secondaryBtn: {
+    marginTop: 12,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#F6EFE6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
+    fontSize: 12.5,
+    fontWeight: '800',
   },
   pawStepper: {
     flexDirection: 'row',
@@ -291,34 +346,36 @@ const styles = StyleSheet.create({
   },
   pawStepNode: {
     width: 52,
-    height: 56,
+    height: 54,
     borderRadius: 16,
-    backgroundColor: PAWFECT_THEME.colors.backgroundCream,
+    backgroundColor: '#FFFBF7',
     borderWidth: 1.5,
-    borderColor: PAWFECT_THEME.colors.borderBiscuit,
+    borderColor: '#EFE4D8',
     alignItems: 'center',
     justifyContent: 'center',
   },
   pawStepNodeReached: {
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachSoft,
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: '#FFF1EC',
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
   },
   pawStepNodeCurrent: {
     transform: [{ scale: 1.07 }],
   },
   stepMiniLabel: {
-    marginTop: 2,
+    marginTop: 3,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 10,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   rewardToast: {
-    backgroundColor: PAWFECT_THEME.colors.accentButterSoft,
+    backgroundColor: '#FFF6DC',
     borderRadius: 16,
     padding: 12,
     alignItems: 'center',
   },
   rewardToastText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12.5,
     fontWeight: '800',
     color: PAWFECT_THEME.colors.textCocoa,

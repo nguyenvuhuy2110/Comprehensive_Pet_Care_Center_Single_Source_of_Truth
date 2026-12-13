@@ -49,12 +49,26 @@ export default function GroomerSpaKanbanPage() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    void (async () => {
+    async function load() {
       const list = await fetchAdminSpaAppointments();
       setCards(list);
-      setActiveCard(list[0] || null);
+      setActiveCard((prev) => {
+        if (prev) {
+          const updatedMatch = list.find((c) => c.id === prev.id);
+          if (updatedMatch) return updatedMatch;
+        }
+        return list[0] || null;
+      });
       setLoading(false);
-    })();
+    }
+    void load();
+    const onLive = () => void load();
+    window.addEventListener('pawfect:live-update', onLive);
+    window.addEventListener('pawfect:branch-filter-changed', onLive);
+    return () => {
+      window.removeEventListener('pawfect:live-update', onLive);
+      window.removeEventListener('pawfect:branch-filter-changed', onLive);
+    };
   }, []);
 
   function selectCard(card: SpaAppointmentCardDto) {
@@ -151,6 +165,8 @@ export default function GroomerSpaKanbanPage() {
       dryerBraveryStars: dryerStars,
       scentUsed,
       groomerSweetNote: sweetNote,
+      backBladeMm: backBlade,
+      faceTailNote: faceTail,
     });
 
     const updated: SpaAppointmentCardDto = {

@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -51,21 +52,31 @@ function GoogleOfficialLogo() {
 }
 
 export default function MobileAuthScreen() {
-  const { loginCustomer, loginWithGoogleOneTap, registerCustomer } = usePawfectMobile();
+  const { apiBaseUrl, loginCustomer, loginWithGoogleOneTap, registerCustomer } =
+    usePawfectMobile();
+
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  async function handleGoogleLogin() {
+  // Modal chọn / nhập tài khoản Google thật khi chưa cấu hình EXPO_PUBLIC_GOOGLE_CLIENT_ID
+  const [showGoogleSheet, setShowGoogleSheet] = useState(false);
+  const [googleEmailInput, setGoogleEmailInput] = useState('');
+  const [googleNameInput, setGoogleNameInput] = useState('');
+  const [googleTokenInput, setGoogleTokenInput] = useState('');
+
+  async function handleGoogleButtonPress() {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setLoading(true);
     setErrorMsg(null);
-    try {
-      const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID;
-      if (googleClientId) {
+    const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim();
+
+    if (googleClientId) {
+      setLoading(true);
+      try {
         const redirectUri = 'https://auth.expo.io/@nvh2110/pawfect-care-center';
         const authUrl =
           `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
@@ -81,13 +92,55 @@ export default function MobileAuthScreen() {
           await loginWithGoogleOneTap({ googleAccessToken });
           return;
         }
+        setErrorMsg('Bạn đã hủy cửa sổ đăng nhập Google.');
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập Google chưa thành công');
+      } finally {
+        setLoading(false);
       }
+      return;
+    }
+
+    // Mở hộp thoại đăng nhập bằng chính Gmail thật của người dùng & lưu lên Database Server!
+    setShowGoogleSheet(true);
+  }
+
+  async function handleConfirmGoogleIdentity() {
+    if (googleTokenInput.trim().length > 15) {
+      setLoading(true);
+      setErrorMsg(null);
+      try {
+        await loginWithGoogleOneTap({ googleAccessToken: googleTokenInput.trim() });
+        setShowGoogleSheet(false);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : 'Google Access Token không hợp lệ');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    const emailTrimmed = googleEmailInput.trim().toLowerCase();
+    const nameTrimmed = googleNameInput.trim();
+    if (!emailTrimmed || !emailTrimmed.includes('@')) {
+      setErrorMsg('Vui lòng nhập đúng địa chỉ Email Google của bạn (VD: tenban@gmail.com)');
+      return;
+    }
+    if (nameTrimmed.length < 2) {
+      setErrorMsg('Vui lòng nhập tên hiển thị tài khoản Google của bạn');
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg(null);
+    try {
       await loginWithGoogleOneTap({
-        email: 'thaovy.petlover@gmail.com',
-        fullName: 'Phạm Thảo Vy',
+        email: emailTrimmed,
+        fullName: nameTrimmed,
       });
+      setShowGoogleSheet(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Đăng nhập Google chưa thành công');
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể liên kết tài khoản Google');
     } finally {
       setLoading(false);
     }
@@ -99,21 +152,37 @@ export default function MobileAuthScreen() {
       setErrorMsg('Vui lòng nhập đầy đủ Số điện thoại/Email và mật khẩu');
       return;
     }
-    if (mode === 'register' && !fullName.trim()) {
-      setErrorMsg('Vui lòng nhập họ tên của bạn');
-      return;
+    if (mode === 'register') {
+      if (fullName.trim().length < 2) {
+        setErrorMsg('Vui lòng nhập họ và tên đầy đủ của bạn');
+        return;
+      }
+      const cleanPhone = identifier.trim().replace(/\s+/g, '');
+      if (!/^[0-9+]{9,15}$/.test(cleanPhone)) {
+        setErrorMsg('Số điện thoại đăng ký cần gồm 9–15 chữ số (VD: 0987654321)');
+        return;
+      }
+      if (password.length < 6) {
+        setErrorMsg('Mật khẩu cần tối thiểu 6 ký tự');
+        return;
+      }
     }
 
     setLoading(true);
     setErrorMsg(null);
     try {
       if (mode === 'login') {
-        await loginCustomer(identifier, password);
+        await loginCustomer(identifier.trim(), password);
       } else {
-        await registerCustomer(fullName, identifier, password);
+        await registerCustomer(
+          fullName.trim(),
+          identifier.trim().replace(/\s+/g, ''),
+          password,
+          registerEmail.trim() || undefined,
+        );
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Thông tin đăng nhập chưa chính xác');
+      setErrorMsg(err instanceof Error ? err.message : 'Thông tin xác thực chưa chính xác');
     } finally {
       setLoading(false);
     }
@@ -138,22 +207,23 @@ export default function MobileAuthScreen() {
         colors={['#FFF2E5', '#FFFBF6', '#FFF9F2']}
         style={styles.absFill}
       />
-      <SafeAreaView style={{ flex: 1 }}>
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={{ flex: 1 }}
         >
           <ScrollView
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scrollContent}
           >
-            {/* Nhân vật 3D Pixar Mochi tắm nắng chào đón */}
+            {/* Nhân vật 3D Pixar Mochi chào mừng */}
             <StaggerReveal index={0} style={styles.heroCenter}>
               <View style={styles.brandRow}>
                 <PawfectLogoMark size={34} />
                 <Text style={styles.brandText}>Pawfect Care</Text>
                 <View style={styles.v2Badge}>
-                  <Text style={styles.v2BadgeText}>v2.0 Pixar 3D</Text>
+                  <Text style={styles.v2BadgeText}>v2.1 Realtime</Text>
                 </View>
               </View>
 
@@ -167,16 +237,16 @@ export default function MobileAuthScreen() {
 
               <Text style={styles.welcomeTitle}>Ngôi nhà ấm áp của bé cưng</Text>
               <Text style={styles.welcomeSub}>
-                Theo dõi Spa 3D trực tiếp, sổ sức khỏe gia đình &amp; bữa ăn an toàn không dị ứng
+                Đồng bộ Realtime với Phòng Spa, Phòng Khám Bác Sĩ &amp; 3 Cơ Sở Pawfect Care
               </Text>
             </StaggerReveal>
 
-            {/* Khung Đăng Nhập Qiaomu UI + Animate UI */}
+            {/* Khung Đăng Nhập & Tạo Tài Khoản Thật */}
             <StaggerReveal index={1} style={styles.formSheet}>
               <TactilePressable
                 scaleTo={0.97}
                 haptic="medium"
-                onPress={handleGoogleLogin}
+                onPress={handleGoogleButtonPress}
                 disabled={loading}
               >
                 <View style={styles.googleBtn}>
@@ -187,14 +257,14 @@ export default function MobileAuthScreen() {
 
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
-                <Text style={styles.dividerLabel}>hoặc dùng số điện thoại</Text>
+                <Text style={styles.dividerLabel}>hoặc đăng ký / đăng nhập SĐT</Text>
                 <View style={styles.dividerLine} />
               </View>
 
               <AnimatedSegmentedTabs
                 options={[
                   { key: 'login', label: 'Đăng nhập' },
-                  { key: 'register', label: 'Tạo tài khoản' },
+                  { key: 'register', label: 'Tạo tài khoản mới' },
                 ]}
                 value={mode}
                 onChange={(next) => {
@@ -207,7 +277,7 @@ export default function MobileAuthScreen() {
                 <TextInput
                   value={fullName}
                   onChangeText={setFullName}
-                  placeholder="Họ và tên của bạn"
+                  placeholder="Họ và tên của bạn (VD: Nguyễn Vũ Huy)"
                   placeholderTextColor="#B29B8A"
                   style={styles.input}
                 />
@@ -216,17 +286,33 @@ export default function MobileAuthScreen() {
               <TextInput
                 value={identifier}
                 onChangeText={setIdentifier}
-                placeholder={mode === 'register' ? 'Số điện thoại di động' : 'Số điện thoại hoặc Email'}
+                placeholder={
+                  mode === 'register'
+                    ? 'Số điện thoại di động (VD: 0987654321)'
+                    : 'Số điện thoại hoặc Email đã đăng ký'
+                }
                 placeholderTextColor="#B29B8A"
                 autoCapitalize="none"
                 keyboardType={mode === 'register' ? 'phone-pad' : 'default'}
                 style={styles.input}
               />
 
+              {mode === 'register' && (
+                <TextInput
+                  value={registerEmail}
+                  onChangeText={setRegisterEmail}
+                  placeholder="Địa chỉ Email (Không bắt buộc)"
+                  placeholderTextColor="#B29B8A"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  style={styles.input}
+                />
+              )}
+
               <TextInput
                 value={password}
                 onChangeText={setPassword}
-                placeholder="Mật khẩu"
+                placeholder={mode === 'register' ? 'Tạo mật khẩu (tối thiểu 6 ký tự)' : 'Mật khẩu'}
                 placeholderTextColor="#B29B8A"
                 secureTextEntry
                 style={styles.input}
@@ -247,16 +333,16 @@ export default function MobileAuthScreen() {
                 <View style={[styles.submitBtn, loading ? { opacity: 0.65 } : null]}>
                   <Text style={styles.submitBtnText}>
                     {loading
-                      ? 'Đang xác thực & lưu Keychain...'
+                      ? 'Đang kết nối máy chủ...'
                       : mode === 'login'
-                        ? 'Đăng nhập & Lưu hồ sơ trên máy'
-                        : 'Tạo hồ sơ khách hàng mới'}
+                        ? 'Đăng nhập vào hệ thống'
+                        : 'Tạo tài khoản thật & Nhận +50 Xu'}
                   </Text>
                 </View>
               </TactilePressable>
 
               <View style={styles.quickTestRow}>
-                <Text style={styles.quickTestHint}>Điền nhanh tài khoản mẫu:</Text>
+                <Text style={styles.quickTestHint}>Tài khoản mẫu có sẵn:</Text>
                 <Pressable onPress={() => fillQuickDemoAccount('MOM')} style={styles.quickChip}>
                   <Text style={styles.quickChipText}>Mẹ Thảo Vy</Text>
                 </Pressable>
@@ -264,10 +350,93 @@ export default function MobileAuthScreen() {
                   <Text style={styles.quickChipText}>Ba Gia Bảo</Text>
                 </Pressable>
               </View>
+
+              <Text style={styles.serverEndpointHint} numberOfLines={1}>
+                Máy chủ đồng bộ: {apiBaseUrl}
+              </Text>
             </StaggerReveal>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      {/* BOTTOM SHEET ĐĂNG NHẬP TÀI KHOẢN GOOGLE THẬT */}
+      <Modal
+        visible={showGoogleSheet}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowGoogleSheet(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={{ width: '100%' }}
+          >
+            <View style={styles.googleSheetCard}>
+              <View style={styles.sheetHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                  <GoogleOfficialLogo />
+                  <Text style={styles.sheetTitle}>Đăng nhập bằng Google</Text>
+                </View>
+                <Pressable onPress={() => setShowGoogleSheet(false)}>
+                  <Text style={styles.closeText}>Đóng</Text>
+                </Pressable>
+              </View>
+
+              <Text style={styles.sheetSub}>
+                Nhập địa chỉ Gmail của bạn để tạo mới hoặc liên kết hồ sơ khách hàng thực trên máy
+                chủ Pawfect Care (hoặc điền `EXPO_PUBLIC_GOOGLE_CLIENT_ID` trong `.env` để bật trình
+                duyệt Google Cloud OAuth).
+              </Text>
+
+              <TextInput
+                value={googleNameInput}
+                onChangeText={setGoogleNameInput}
+                placeholder="Tên tài khoản Google (VD: Nguyễn Vũ Huy)"
+                placeholderTextColor="#B29B8A"
+                style={styles.input}
+              />
+
+              <TextInput
+                value={googleEmailInput}
+                onChangeText={setGoogleEmailInput}
+                placeholder="Địa chỉ Gmail của bạn (VD: huy@gmail.com)"
+                placeholderTextColor="#B29B8A"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                style={styles.input}
+              />
+
+              <TextInput
+                value={googleTokenInput}
+                onChangeText={setGoogleTokenInput}
+                placeholder="(Tùy chọn) Dán Google OAuth Access Token thật nếu có"
+                placeholderTextColor="#B29B8A"
+                autoCapitalize="none"
+                style={styles.input}
+              />
+
+              {errorMsg && (
+                <View style={styles.errorBox}>
+                  <Text style={styles.errorText}>{errorMsg}</Text>
+                </View>
+              )}
+
+              <TactilePressable
+                scaleTo={0.97}
+                haptic="medium"
+                onPress={handleConfirmGoogleIdentity}
+                disabled={loading}
+              >
+                <View style={styles.submitBtn}>
+                  <Text style={styles.submitBtnText}>
+                    {loading ? 'Đang liên kết Google...' : 'Xác nhận & Lưu hồ sơ Google'}
+                  </Text>
+                </View>
+              </TactilePressable>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -282,20 +451,20 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 32,
+    paddingTop: 8,
+    paddingBottom: 28,
     justifyContent: 'space-between',
     flexGrow: 1,
   },
   heroCenter: {
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   brandText: {
     fontFamily: QIAOMU_TOKENS.fonts.black,
@@ -305,7 +474,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   v2Badge: {
-    backgroundColor: '#FFE8E2',
+    backgroundColor: '#E4F8F4',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 99,
@@ -314,12 +483,12 @@ const styles = StyleSheet.create({
     fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 10,
     fontWeight: '800',
-    color: '#D85A47',
+    color: '#1E7B70',
   },
   pixarHeroFrame: {
-    width: 192,
-    height: 192,
-    borderRadius: 48,
+    width: 176,
+    height: 176,
+    borderRadius: 44,
     overflow: 'hidden',
     borderWidth: 3.5,
     borderColor: '#FFFFFF',
@@ -330,32 +499,32 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   heroIllustration: {
-    width: 186,
-    height: 186,
+    width: 170,
+    height: 170,
   },
   welcomeTitle: {
     fontFamily: QIAOMU_TOKENS.fonts.black,
-    fontSize: 23,
+    fontSize: 22,
     fontWeight: '900',
     color: QIAOMU_TOKENS.palette.inkPrimary,
     textAlign: 'center',
-    marginTop: 10,
+    marginTop: 8,
     letterSpacing: -0.4,
   },
   welcomeSub: {
     fontFamily: QIAOMU_TOKENS.fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: QIAOMU_TOKENS.palette.inkSecondary,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 3,
     paddingHorizontal: 10,
   },
   formSheet: {
     backgroundColor: '#FFFFFF',
     borderRadius: 30,
-    padding: 20,
-    gap: 11,
+    padding: 18,
+    gap: 10,
     borderWidth: 1,
     borderColor: '#EFE4D8',
     shadowColor: '#B88967',
@@ -369,15 +538,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    height: 50,
-    borderRadius: 25,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#E8DDD2',
   },
   googleBtnText: {
     fontFamily: QIAOMU_TOKENS.fonts.black,
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '900',
     color: QIAOMU_TOKENS.palette.inkPrimary,
   },
@@ -385,7 +554,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginVertical: 2,
+    marginVertical: 1,
   },
   dividerLine: {
     flex: 1,
@@ -394,19 +563,19 @@ const styles = StyleSheet.create({
   },
   dividerLabel: {
     fontFamily: QIAOMU_TOKENS.fonts.regular,
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '600',
     color: '#B29B8A',
   },
   input: {
-    height: 48,
+    height: 46,
     borderRadius: 16,
     backgroundColor: '#FFFBF7',
     borderWidth: 1,
     borderColor: '#EFE3D7',
-    paddingHorizontal: 15,
+    paddingHorizontal: 14,
     fontFamily: QIAOMU_TOKENS.fonts.regular,
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '600',
     color: QIAOMU_TOKENS.palette.inkPrimary,
   },
@@ -424,21 +593,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   submitBtn: {
-    height: 50,
-    borderRadius: 25,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
     shadowColor: '#FF7E6B',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.26,
     shadowRadius: 12,
   },
   submitBtnText: {
     fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '900',
   },
   quickTestRow: {
@@ -446,7 +615,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginTop: 4,
+    marginTop: 2,
     flexWrap: 'wrap',
   },
   quickTestHint: {
@@ -466,5 +635,47 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: PAWFECT_THEME.colors.primaryPeachHover,
+  },
+  serverEndpointHint: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
+    fontSize: 10,
+    color: '#B8A393',
+    textAlign: 'center',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(46, 33, 24, 0.42)',
+    justifyContent: 'flex-end',
+  },
+  googleSheetCard: {
+    backgroundColor: '#FFFDF9',
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 22,
+    paddingBottom: 34,
+    gap: 11,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sheetTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 17,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
+  },
+  closeText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 13,
+    fontWeight: '800',
+    color: QIAOMU_TOKENS.palette.inkSecondary,
+  },
+  sheetSub: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
 });

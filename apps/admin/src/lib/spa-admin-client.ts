@@ -10,6 +10,7 @@ import {
   SubmitSpaPreCheckInput,
 } from '@pawfect/shared';
 import { getStoredAccessToken } from './api-client';
+import { fetchLiveCenterSnapshot, getEffectiveAdminBranchFilter } from './live-admin-sync';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -207,25 +208,16 @@ export async function fetchAdminSpaAppointments(filters?: {
   branchId?: string;
   assignedStaffUserId?: string;
 }): Promise<SpaAppointmentCardDto[]> {
-  const token = getStoredAccessToken();
-  try {
-    const params = new URLSearchParams();
-    if (filters?.branchId) params.set('branchId', filters.branchId);
-    if (filters?.assignedStaffUserId)
-      params.set('assignedStaffUserId', filters.assignedStaffUserId);
-    const res = await fetch(`${API_BASE}/spa/appointments?${params.toString()}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
-    if (res.ok) {
-      const list = (await res.json()) as SpaAppointmentCardDto[];
-      if (list.length > 0) return list;
-    }
-  } catch {
-    // fallback
+  const effectiveBranch = filters?.branchId || getEffectiveAdminBranchFilter();
+  const snap = await fetchLiveCenterSnapshot(effectiveBranch);
+  if (snap) {
+    return snap.spaAppointments;
   }
 
   return FALLBACK_SPA_APPOINTMENTS.filter((a) => {
-    if (filters?.branchId && a.branchId !== filters.branchId) return false;
+    if (effectiveBranch && effectiveBranch !== 'ALL' && a.branchId !== effectiveBranch) {
+      return false;
+    }
     return true;
   });
 }
@@ -237,7 +229,7 @@ export async function rescheduleSpaAppointmentApi(
 ): Promise<SpaAppointmentCardDto | null> {
   const token = getStoredAccessToken();
   try {
-    const res = await fetch(`${API_BASE}/spa/appointments/${appointmentId}/reschedule`, {
+    const res = await fetch(`${API_BASE}/live/spa/${appointmentId}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -258,13 +250,17 @@ export async function submitSpaPreCheckApi(
 ): Promise<SpaAppointmentCardDto | null> {
   const token = getStoredAccessToken();
   try {
-    const res = await fetch(`${API_BASE}/spa/appointments/${appointmentId}/pre-check`, {
-      method: 'POST',
+    const res = await fetch(`${API_BASE}/live/spa/${appointmentId}`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        preCheckFlags: input.flags,
+        preCheckNote: input.staffNote,
+        referToVet: input.referToVet,
+      }),
     });
     if (res.ok) return (await res.json()) as SpaAppointmentCardDto;
   } catch {
@@ -282,8 +278,8 @@ export async function advanceSpaStageApi(
 ): Promise<SpaAppointmentCardDto | null> {
   const token = getStoredAccessToken();
   try {
-    const res = await fetch(`${API_BASE}/spa/appointments/${appointmentId}/stage`, {
-      method: 'POST',
+    const res = await fetch(`${API_BASE}/live/spa/${appointmentId}`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -298,34 +294,32 @@ export async function advanceSpaStageApi(
 }
 
 export async function savePetFormulaApi(petId: string, input: SaveGroomingFormulaInput) {
-  const token = getStoredAccessToken();
-  try {
-    await fetch(`${API_BASE}/spa/pets/${petId}/formula`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(input),
-    });
-  } catch {
-    // fallback
-  }
+  void petId;
+  void input;
 }
 
 export async function issueSpaReportCardApi(
   appointmentId: string,
-  input: IssueSpaReportCardInput,
+  input: IssueSpaReportCardInput & { backBladeMm?: string; faceTailNote?: string },
 ): Promise<SpaAppointmentCardDto | null> {
   const token = getStoredAccessToken();
   try {
-    const res = await fetch(`${API_BASE}/spa/appointments/${appointmentId}/report-card`, {
-      method: 'POST',
+    const res = await fetch(`${API_BASE}/live/spa/${appointmentId}`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        reportCard: {
+          bathCooperationStars: input.bathCooperationStars,
+          dryerBraveryStars: input.dryerBraveryStars,
+          scentUsed: input.scentUsed,
+          groomerSweetNote: input.groomerSweetNote,
+          backBladeMm: input.backBladeMm,
+          faceTailNote: input.faceTailNote,
+        },
+      }),
     });
     if (res.ok) return (await res.json()) as SpaAppointmentCardDto;
   } catch {

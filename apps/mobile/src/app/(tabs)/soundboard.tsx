@@ -1,25 +1,37 @@
 import React from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text } from 'react-native';
-import { PAWFECT_THEME } from '@pawfect/shared';
-import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import {
+  QIAOMU_TOKENS,
+  QiaomuSubScreenHeader,
+} from '@/components/pawfect/AnimateUiPrimitives';
 import { PetSoundboardPanel } from '@/components/pawfect/PetSoundboardPanel';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
 
 export default function PetSoundboardTab() {
+  const router = useRouter();
   const { selectedPet } = usePawfectMobile();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.pageTitle}>🦆 Góc Âm Thanh Gọi {selectedPet.name} & Đi Xe</Text>
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        <QiaomuSubScreenHeader
+          eyebrow="TIỆN ÍCH GỌI BOSS & ĐI XE"
+          title={`Âm Thanh Cho ${selectedPet.name}`}
+          onBack={() => router.push('/(tabs)/pets')}
+        />
         <Text style={styles.subtitle}>
-          Tiện ích nhỏ đáng yêu giúp Ba Mẹ gọi {selectedPet.name} nhìn vào camera chụp ảnh đẹp hoặc
-          thư giãn êm ái trên đường ngồi taxi/xe hơi tới Pawfect Care!
+          Phát tần số âm thanh giúp {selectedPet.name} vểnh tai nhìn thẳng camera chụp ảnh đẹp hoặc
+          thư giãn êm ái trên đường ngồi xe tới Pawfect Care.
         </Text>
 
-        <ChubbyCard>
+        <View style={styles.cleanCard}>
           <PetSoundboardPanel />
-        </ChubbyCard>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -28,21 +40,25 @@ export default function PetSoundboardTab() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: PAWFECT_THEME.colors.backgroundCream,
+    backgroundColor: QIAOMU_TOKENS.palette.canvasWarm,
   },
   content: {
-    padding: 18,
-    paddingBottom: 112,
-    gap: 14,
-  },
-  pageTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 118,
+    gap: 13,
   },
   subtitle: {
-    fontSize: 13,
-    color: PAWFECT_THEME.colors.textLatte,
-    lineHeight: 20,
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
+    fontSize: 12.5,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
+    lineHeight: 19,
+  },
+  cleanCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 26,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
   },
 });
