@@ -285,6 +285,35 @@ export function QiaomuSectionTitle({
   );
 }
 
+export function QiaomuSubScreenHeader({
+  eyebrow,
+  title,
+  onBack,
+  rightSlot,
+}: {
+  eyebrow?: string;
+  title: string;
+  onBack: () => void;
+  rightSlot?: React.ReactNode;
+}) {
+  return (
+    <View style={styles.subScreenHeaderRow}>
+      <TactilePressable scaleTo={0.92} haptic="selection" onPress={onBack}>
+        <View style={styles.backCircleBtn}>
+          <Text style={styles.backArrowGlyph}>←</Text>
+        </View>
+      </TactilePressable>
+      <View style={{ flex: 1 }}>
+        {eyebrow ? <Text style={styles.eyebrowText}>{eyebrow}</Text> : null}
+        <Text style={styles.subScreenTitle} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+      {rightSlot}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   segmentContainer: {
     flexDirection: 'row',
@@ -377,5 +406,34 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: PAWFECT_THEME.colors.primaryPeachHover,
+  },
+  subScreenHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  backCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backArrowGlyph: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 17,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
+    marginTop: -2,
+  },
+  subScreenTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 21,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
 });

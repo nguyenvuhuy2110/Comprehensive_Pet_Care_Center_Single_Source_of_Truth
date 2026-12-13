@@ -14,6 +14,7 @@ import {
   createVetMedicalRecordApi,
   FALLBACK_MEDICAL_RECORDS,
   fetchActiveSosAlerts,
+  fetchLiveMedicalRecords,
   sendVetFollowUpFeedbackApi,
 } from '@/lib/vet-admin-client';
 
@@ -87,10 +88,22 @@ export default function VetClinicPortalPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    void (async () => {
-      const alerts = await fetchActiveSosAlerts();
+    async function load() {
+      const [alerts, medList] = await Promise.all([
+        fetchActiveSosAlerts(),
+        fetchLiveMedicalRecords(),
+      ]);
       setSosList(alerts);
-    })();
+      setRecords(medList);
+    }
+    void load();
+    const onLive = () => void load();
+    window.addEventListener('pawfect:live-update', onLive);
+    window.addEventListener('pawfect:branch-filter-changed', onLive);
+    return () => {
+      window.removeEventListener('pawfect:live-update', onLive);
+      window.removeEventListener('pawfect:branch-filter-changed', onLive);
+    };
   }, []);
 
   async function handleAcknowledgeSos(sos: SosAlertCardDto) {

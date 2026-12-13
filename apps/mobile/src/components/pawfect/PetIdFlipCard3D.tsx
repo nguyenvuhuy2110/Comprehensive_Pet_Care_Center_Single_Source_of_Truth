@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Rect } from 'react-native-svg';
 import Animated, {
@@ -12,17 +13,13 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { Gyroscope } from 'expo-sensors';
 import { PAWFECT_THEME, PetCardDto, PetSpecies } from '@pawfect/shared';
+import { QIAOMU_TOKENS } from './AnimateUiPrimitives';
 import { PawfectLogoMark, PetVectorIcon } from './PetBrandIcons';
 
 interface PetIdFlipCard3DProps {
   pet: PetCardDto;
 }
 
-/**
- * Thẻ Căn Cước Thú Cưng 3D Ánh Kim Hologram Theo Cảm Biến Con Quay Hồi Chuyển (Gyroscope Foil Card):
- * - Nghiêng iPhone -> Thẻ nghiêng 3D nhẹ & dải ánh sáng Hologram 7 màu trượt trên bề mặt thẻ
- * - Chạm -> Lật 3D 180 độ sang Mặt Sau xem mã Vòng cổ QR Vector & Y tế khẩn cấp
- */
 export function PetIdFlipCard3D({ pet }: PetIdFlipCard3DProps) {
   const spin = useSharedValue(0);
   const tiltX = useSharedValue(0);
@@ -91,17 +88,22 @@ export function PetIdFlipCard3D({ pet }: PetIdFlipCard3DProps) {
     transform: [{ translateX: holoShift.value }, { rotate: '22deg' }],
   }));
 
+  const portraitSource =
+    pet.species === PetSpecies.CAT
+      ? require('../../../assets/bo-pixar-happy.png')
+      : require('../../../assets/mochi-pixar-happy.png');
+
   return (
     <Pressable onPress={handleFlip} style={styles.wrapper}>
-      {/* MẶT TRƯỚC: CĂN CƯỚC HOLOGRAM 3D CAO CẤP */}
+      {/* MẶT TRƯỚC */}
       <Animated.View style={[styles.cardShadowWrap, frontAnimatedStyle]}>
-        <LinearGradient
-          colors={['#FFF5EF', '#FFFFFF', '#F5EEFF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.cardFace, styles.frontBorder]}
-        >
-          {/* Dải Ánh Kim Hologram 7 Màu Trượt Theo Nghiêng Máy iPhone */}
+        <View style={[styles.cardFace, styles.frontBorder]}>
+          <LinearGradient
+            colors={['#FFF5EF', '#FFFFFF', '#F5EEFF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.absFill}
+          />
           <Animated.View pointerEvents="none" style={[styles.hologramBand, holoSheenStyle]}>
             <LinearGradient
               colors={[
@@ -119,78 +121,83 @@ export function PetIdFlipCard3D({ pet }: PetIdFlipCard3DProps) {
 
           <View style={styles.topHeaderRow}>
             <View style={styles.brandBadgeRow}>
-              <PawfectLogoMark size={24} />
-              <Text style={styles.idCardHeader}>PAWFECT CITIZEN ID • HOLOGRAM</Text>
+              <PawfectLogoMark size={22} />
+              <Text style={styles.idCardHeader}>PAWFECT CITIZEN ID • 3D</Text>
             </View>
             <View style={styles.flipPill}>
-              <PetVectorIcon name="gyro-tilt" size={13} color={PAWFECT_THEME.colors.primaryPeachHover} />
-              <Text style={styles.flipHint}>Lật mặt sau</Text>
+              <PetVectorIcon
+                name="gyro-tilt"
+                size={13}
+                color={PAWFECT_THEME.colors.primaryPeachHover}
+              />
+              <Text style={styles.flipHint}>Chạm lật thẻ</Text>
             </View>
           </View>
 
           <View style={styles.profileRow}>
             <View style={styles.earAvatarFrame}>
-              <PetVectorIcon
-                name={pet.species === PetSpecies.CAT ? 'cat-face' : 'dog-face'}
-                size={44}
-                color={PAWFECT_THEME.colors.textCocoa}
-                secondaryColor={PAWFECT_THEME.colors.primaryPeachPaw}
-              />
+              <Image source={portraitSource} style={styles.portraitImg} contentFit="cover" />
               <View style={styles.cornerCrown}>
-                <PetVectorIcon name="royal-crown" size={18} />
+                <PetVectorIcon name="royal-crown" size={16} />
               </View>
             </View>
 
             <View style={styles.infoColumn}>
-              <Text style={styles.petName}>{pet.name}</Text>
-              <Text style={styles.breedText}>
+              <Text style={styles.petName} numberOfLines={1}>
+                {pet.name}
+              </Text>
+              <Text style={styles.breedText} numberOfLines={1}>
                 {pet.breed} • {pet.weightKg} kg
               </Text>
-              <Text style={styles.metaText}>
-                {pet.isNeutered ? 'Đã triệt sản' : 'Chưa triệt sản'} • Lông {pet.coatLength}
+              <Text style={styles.metaText} numberOfLines={1}>
+                {pet.isNeutered ? 'Đã triệt sản' : 'Chưa triệt sản'} • Mã {pet.qrTagCode}
               </Text>
             </View>
           </View>
 
           <View style={styles.tagsRow}>
-            {pet.personalityTags.map((tag) => (
+            {pet.personalityTags.slice(0, 3).map((tag) => (
               <View key={tag} style={styles.tagPill}>
                 <Text style={styles.tagText}>{tag}</Text>
               </View>
             ))}
           </View>
 
-          {pet.preferredStyleSummary && (
+          {pet.preferredStyleSummary ? (
             <View style={styles.formulaBanner}>
-              <PetVectorIcon name="spa-scissors" size={15} color="#6D48C7" secondaryColor="#B892FF" />
+              <PetVectorIcon name="spa-scissors" size={14} color="#6D48C7" secondaryColor="#B892FF" />
               <Text style={styles.formulaText} numberOfLines={1}>
                 {pet.preferredStyleSummary}
               </Text>
             </View>
-          )}
-        </LinearGradient>
+          ) : null}
+        </View>
       </Animated.View>
 
-      {/* MẶT SAU: MÃ VÒNG CỔ QR VECTOR CHỐNG THẤT LẠC & CẢNH BÁO DỊ ỨNG */}
+      {/* MẶT SAU */}
       <Animated.View style={[styles.cardShadowWrap, backAnimatedStyle]}>
-        <LinearGradient
-          colors={['#E9FAF7', '#FFFDF9', '#FFEFE9']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.cardFace, styles.backBorder]}
-        >
+        <View style={[styles.cardFace, styles.backBorder]}>
+          <LinearGradient
+            colors={['#E9FAF7', '#FFFDF9', '#FFEFE9']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.absFill}
+          />
           <View style={styles.topHeaderRow}>
             <View style={styles.brandBadgeRow}>
-              <PetVectorIcon name="pet-id-collar" size={18} color={PAWFECT_THEME.colors.secondaryMintDark} />
+              <PetVectorIcon
+                name="pet-id-collar"
+                size={18}
+                color={PAWFECT_THEME.colors.secondaryMintDark}
+              />
               <Text style={styles.idCardHeaderBack}>SMART QR COLLAR • CHỐNG THẤT LẠC</Text>
             </View>
-            <Text style={styles.flipHint}>Lật mặt trước</Text>
+            <Text style={styles.flipHint}>Mặt trước</Text>
           </View>
 
           <View style={styles.qrBox}>
-            {/* Ma trận QR Vector sắc nét */}
             <View style={styles.qrSvgFrame}>
-              <Svg width={52} height={52} viewBox="0 0 24 24">
+              <Svg width={50} height={50} viewBox="0 0 24 24">
                 <Rect x="2" y="2" width="7" height="7" rx="1.5" fill="#4A3728" />
                 <Rect x="3.8" y="3.8" width="3.4" height="3.4" rx="0.7" fill="#FFFFFF" />
                 <Rect x="15" y="2" width="7" height="7" rx="1.5" fill="#4A3728" />
@@ -205,8 +212,8 @@ export function PetIdFlipCard3D({ pet }: PetIdFlipCard3DProps) {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.qrCodeText}>{pet.qrTagCode}</Text>
-              <Text style={styles.qrDesc}>
-                Quét mã vòng cổ mở trang khẩn cấp liên hệ Ba Mẹ & gửi định vị GPS 1 chạm.
+              <Text style={styles.qrDesc} numberOfLines={2}>
+                Quét vòng cổ mở trang liên hệ Ba Mẹ &amp; gửi định vị GPS 1 chạm.
               </Text>
             </View>
           </View>
@@ -214,7 +221,7 @@ export function PetIdFlipCard3D({ pet }: PetIdFlipCard3DProps) {
           {pet.allergies.length > 0 ? (
             <View style={styles.allergyAlert}>
               <PetVectorIcon name="sos-shield" size={16} />
-              <Text style={styles.allergyAlertText}>
+              <Text style={styles.allergyAlertText} numberOfLines={1}>
                 Dị ứng cần tránh: {pet.allergies.map((a) => a.allergenName).join(', ')}
               </Text>
             </View>
@@ -225,21 +232,28 @@ export function PetIdFlipCard3D({ pet }: PetIdFlipCard3DProps) {
             </View>
           )}
 
-          <Text style={styles.familyFooter}>
-            Gia đình đồng sở hữu: {pet.ownerName}
+          <Text style={styles.familyFooter} numberOfLines={1}>
+            Gia đình: {pet.ownerName}
             {pet.coOwners.length > 0
               ? ` & ${pet.coOwners.map((c) => c.relationLabel).join(', ')}`
               : ''}
           </Text>
-        </LinearGradient>
+        </View>
       </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  absFill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
   wrapper: {
-    height: 242,
+    height: 256,
   },
   cardShadowWrap: {
     position: 'absolute',
@@ -250,14 +264,14 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     shadowColor: '#B8876E',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.2,
     shadowRadius: 18,
     elevation: 6,
   },
   cardFace: {
     flex: 1,
     borderRadius: 28,
-    padding: 18,
+    padding: 17,
     borderWidth: 2,
     justifyContent: 'space-between',
     overflow: 'hidden',
@@ -283,16 +297,18 @@ const styles = StyleSheet.create({
   brandBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
   },
   idCardHeader: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 10.5,
     fontWeight: '900',
-    letterSpacing: 0.4,
+    letterSpacing: 0.5,
     color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   idCardHeaderBack: {
-    fontSize: 10.5,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.4,
     color: PAWFECT_THEME.colors.secondaryMintDark,
@@ -301,20 +317,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: 'rgba(255,255,255,0.88)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 99,
   },
   flipHint: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 10.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 13,
   },
   earAvatarFrame: {
     width: 72,
@@ -327,9 +344,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
+  portraitImg: {
+    width: 66,
+    height: 66,
+    borderRadius: 21,
+  },
   cornerCrown: {
     position: 'absolute',
-    top: -8,
+    top: -7,
     right: -6,
     backgroundColor: '#FFF8E1',
     borderRadius: 12,
@@ -340,27 +362,30 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   petName: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 22,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   breedText: {
-    fontSize: 13,
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   metaText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: PAWFECT_THEME.colors.secondaryMintDark,
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#1E7B70',
   },
   tagsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 6,
   },
   tagPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 99,
@@ -368,9 +393,10 @@ const styles = StyleSheet.create({
     borderColor: '#F3E5D8',
   },
   tagText: {
-    fontSize: 11,
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 10.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   formulaBanner: {
     flexDirection: 'row',
@@ -383,9 +409,10 @@ const styles = StyleSheet.create({
   },
   formulaText: {
     flex: 1,
-    fontSize: 11.5,
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 11,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   qrBox: {
     flexDirection: 'row',
@@ -403,13 +430,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFBF5',
   },
   qrCodeText: {
-    fontSize: 14,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 13.5,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   qrDesc: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 2,
     lineHeight: 15,
   },
@@ -417,34 +446,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: PAWFECT_THEME.colors.dangerBerrySoft,
+    backgroundColor: '#FFE8EC',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 13,
   },
   allergyAlertText: {
     flex: 1,
-    fontSize: 12,
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 11.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.dangerBerryNose,
+    color: '#D93B4E',
   },
   safeHealthBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: PAWFECT_THEME.colors.secondaryMintSoft,
+    backgroundColor: '#E5F8F5',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 13,
   },
   safeHealthText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.secondaryMintDark,
-  },
-  familyFooter: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: '#1E7B70',
+  },
+  familyFooter: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 11,
+    fontWeight: '800',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
 });

@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AuthProvider,
@@ -12,13 +13,24 @@ import {
   UpsertCustomerAddressInput,
   UserRole,
 } from '@pawfect/shared';
+import { LiveCenterStoreService } from '../../common/live-center/live-center.store';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class CustomerProfileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly liveStore?: LiveCenterStoreService,
+  ) {}
+
+  private get useLiveStore(): boolean {
+    return Boolean(this.liveStore && this.prisma.isDatabaseConnected === false);
+  }
 
   async getMyFullProfile(userId: string): Promise<CustomerFullProfileDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.getCustomerFullProfile(userId);
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -78,6 +90,9 @@ export class CustomerProfileService {
     userId: string,
     input: UpdateCustomerProfileInput,
   ): Promise<CustomerFullProfileDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.updateCustomerProfile(userId, input);
+    }
     if (input.phone) {
       const conflictPhone = await this.prisma.user.findFirst({
         where: {
@@ -138,6 +153,9 @@ export class CustomerProfileService {
     userId: string,
     input: UpsertCustomerAddressInput,
   ): Promise<CustomerAddressDto[]> {
+    if (this.useLiveStore) {
+      return this.liveStore!.addSavedAddress(userId, input);
+    }
     const existingCount = await this.prisma.customerAddress.count({ where: { userId } });
     const makeDefault = input.isDefault || existingCount === 0;
 
@@ -173,6 +191,9 @@ export class CustomerProfileService {
     addressId: string,
     input: UpsertCustomerAddressInput,
   ): Promise<CustomerAddressDto[]> {
+    if (this.useLiveStore) {
+      return this.liveStore!.updateSavedAddress(userId, addressId, input);
+    }
     const existing = await this.prisma.customerAddress.findFirst({
       where: { id: addressId, userId },
     });
@@ -208,6 +229,9 @@ export class CustomerProfileService {
   }
 
   async deleteSavedAddress(userId: string, addressId: string): Promise<CustomerAddressDto[]> {
+    if (this.useLiveStore) {
+      return this.liveStore!.deleteSavedAddress(userId, addressId);
+    }
     const existing = await this.prisma.customerAddress.findFirst({
       where: { id: addressId, userId },
     });

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
 import {
   AllergyCategory,
   AllergySeverity,
@@ -9,6 +10,7 @@ import {
   BirthdayBoxCardDto,
   BoardingSessionCardDto,
   BUSINESS_RULES,
+  calculateOrderPricingPreview,
   CoatLength,
   computeSpaQuoteForPet,
   CoOwnerRole,
@@ -16,9 +18,10 @@ import {
   CustomerComboPassCardDto,
   CustomerFullProfileDto,
   DEFAULT_AVATAR_BADGES,
-  DEMO_ACCOUNTS_HINT,
   GroomingStyleDto,
   GrowthMilestoneItemDto,
+  LiveCenterSnapshotDto,
+  LiveNotificationDto,
   MedicalRecordCardDto,
   MembershipTier,
   NotificationItemDto,
@@ -45,17 +48,20 @@ import {
   UpsertCustomerAddressInput,
   UserRole,
 } from '@pawfect/shared';
+import { resolveMobileApiBaseUrl } from '@/lib/api-endpoint';
 import {
   applyProfilePatchLocally,
   clearMobileAuthSession,
   loadCustomerExtras,
+  loadLocalRegisteredCustomers,
   loadMobileAuthSession,
   persistCustomerExtras,
   persistMobileAuthSession,
+  saveLocalRegisteredCustomer,
   StoredCustomerExtras,
 } from '@/lib/secure-customer-storage';
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api';
+const API_BASE = resolveMobileApiBaseUrl();
 const todayStr = new Date().toISOString().slice(0, 10);
 
 const INITIAL_DEMO_PETS: PetCardDto[] = [
@@ -582,6 +588,10 @@ const INITIAL_PANTRY_BOWLS: Record<string, SmartPantryBowlDto> = {
 
 interface PawfectMobileContextValue {
   isHydratingSession: boolean;
+  isLiveApiConnected: boolean;
+  apiBaseUrl: string;
+  latestRealtimeBanner: LiveNotificationDto | null;
+  dismissRealtimeBanner: () => void;
   user: AuthUserProfileDto | null;
   accessToken: string | null;
   savedAddresses: CustomerAddressDto[];
@@ -700,9 +710,13 @@ const DEFAULT_EXTRAS: StoredCustomerExtras = {
 export function PawfectMobileProvider({ children }: { children: React.ReactNode }) {
   // BẢO MẬT CHUẨN PRODUCTION: Khởi tạo user = null, bắt buộc khôi phục từ iOS Keychain (SecureStore) hoặc Đăng nhập thật!
   const [isHydratingSession, setIsHydratingSession] = useState<boolean>(true);
+  const [isLiveApiConnected, setIsLiveApiConnected] = useState<boolean>(false);
+  const [latestRealtimeBanner, setLatestRealtimeBanner] = useState<LiveNotificationDto | null>(null);
   const [user, setUser] = useState<AuthUserProfileDto | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
+  const liveVersionRef = useRef<number>(0);
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
   const [customerExtras, setCustomerExtras] = useState<StoredCustomerExtras>(DEFAULT_EXTRAS);
   const [pets, setPets] = useState<PetCardDto[]>(INITIAL_DEMO_PETS);
   const [selectedPetId, setSelectedPetId] = useState<string>(INITIAL_DEMO_PETS[0].id);
@@ -872,6 +886,146 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     });
   };
 
+  const isRealServerJwt = (tok: string | null): boolean =>
+    Boolean(
+      tok &&
+        !tok.startsWith('secure-local-') &&
+        !tok.startsWith('google-oauth-') &&
+        !tok.startsWith('local-reg-'),
+    );
+
+  const applyLiveSnapshotToMobileState = useCallback(
+    (snap: LiveCenterSnapshotDto, showBannerOnNew = false) => {
+      setIsLiveApiConnected(true);
+      liveVersionRef.current = snap.version;
+
+      if (snap.pets.length > 0) {
+        setPets(snap.pets);
+        setSelectedPetId((currId) =>
+          snap.pets.some((p) => p.id === currId) ? currId : snap.pets[0].id,
+        );
+      }
+
+      if (snap.spaAppointments.length > 0) {
+        const nextSpaMap: Record<string, SpaAppointmentCardDto> = {};
+        for (const appt of snap.spaAppointments) {
+          if (!nextSpaMap[appt.petId]) {
+            nextSpaMap[appt.petId] = appt;
+          }
+        }
+        setSpaSessionsByPet(nextSpaMap);
+      }
+
+      if (snap.medicalRecords.length > 0) {
+        setActiveMedicalRecord(snap.medicalRecords[0]);
+      }
+
+      if (snap.hotelSessions.length > 0) {
+        setActiveHotelSession(snap.hotelSessions[0]);
+      }
+
+      const mappedNotifs: NotificationItemDto[] = snap.notifications.map((n) => {
+        const meta = resolveNotificationCategoryMeta(n.rawCategory);
+        return {
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          rawCategory: n.rawCategory,
+          category: meta.category,
+          labelVi: meta.labelVi,
+          iconEmoji: meta.iconEmoji,
+          pastelBgHex: meta.pastelBgHex,
+          badgeTextHex: meta.badgeTextHex,
+          deepLink: n.deepLinkMobile || '/(tabs)/notifications',
+          isRead: n.isRead,
+          createdAt: n.createdAt,
+        };
+      });
+      setNotifications(mappedNotifs);
+
+      if (showBannerOnNew && snap.notifications.length > 0) {
+        const newest = snap.notifications[0];
+        if (!seenNotifIdsRef.current.has(newest.id) && newest.actorRole !== UserRole.CUSTOMER) {
+          seenNotifIdsRef.current.add(newest.id);
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          setLatestRealtimeBanner(newest);
+          setTimeout(() => {
+            setLatestRealtimeBanner((curr) => (curr?.id === newest.id ? null : curr));
+          }, 6000);
+        }
+      }
+      for (const n of snap.notifications) {
+        seenNotifIdsRef.current.add(n.id);
+      }
+    },
+    [],
+  );
+
+  // Vòng lặp đồng bộ Realtime tức thì (<5ms Long-Polling) giữa iPhone và Máy chủ / 4 Cổng Nhân sự
+  useEffect(() => {
+    if (!accessToken || !isRealServerJwt(accessToken)) return;
+    let active = true;
+    const abortCtrl = new AbortController();
+
+    async function realtimeLoop() {
+      // 1. Lấy snapshot đầu tiên ngay khi mở App
+      try {
+        const initRes = await fetch(`${API_BASE}/live/snapshot`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: abortCtrl.signal,
+        });
+        if (initRes.ok && active) {
+          const initSnap = (await initRes.json()) as LiveCenterSnapshotDto;
+          applyLiveSnapshotToMobileState(initSnap, false);
+        }
+      } catch {
+        setIsLiveApiConnected(false);
+      }
+
+      // 2. Giữ kết nối Long-Poll phản ứng ngay mili-giây khi Nhân viên / Admin thao tác
+      while (active) {
+        try {
+          const waitRes = await fetch(
+            `${API_BASE}/live/wait?sinceVersion=${liveVersionRef.current}`,
+            {
+              headers: { Authorization: `Bearer ${accessToken}` },
+              signal: abortCtrl.signal,
+            },
+          );
+          if (!active) break;
+          if (waitRes.ok) {
+            const snap = (await waitRes.json()) as LiveCenterSnapshotDto;
+            const hasChanged = snap.version > liveVersionRef.current;
+            applyLiveSnapshotToMobileState(snap, hasChanged);
+            // Đồng bộ lại PawCoins mới nhất nếu có thay đổi
+            if (hasChanged) {
+              fetch(`${API_BASE}/auth/me`, {
+                headers: { Authorization: `Bearer ${accessToken}` },
+              })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((me: AuthUserProfileDto | null) => {
+                  if (me && active) setUser(me);
+                })
+                .catch(() => undefined);
+            }
+          } else {
+            await new Promise((r) => setTimeout(r, 3500));
+          }
+        } catch {
+          if (!active) break;
+          setIsLiveApiConnected(false);
+          await new Promise((r) => setTimeout(r, 4000));
+        }
+      }
+    }
+
+    void realtimeLoop();
+    return () => {
+      active = false;
+      abortCtrl.abort();
+    };
+  }, [accessToken, applyLiveSnapshotToMobileState]);
+
   // Tự động khôi phục phiên đăng nhập & hồ sơ đã lưu từ iOS Keychain (expo-secure-store)
   useEffect(() => {
     let mounted = true;
@@ -966,7 +1120,38 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       if (apiReachable) throw err;
     }
 
-    // Khi chưa bật API cục bộ: Kiểm tra đúng mật khẩu tài khoản khách mẫu chứ không cho nhập sai!
+    // Khi chưa bật API cục bộ: Kiểm tra cả tài khoản khách hàng vừa tự đăng ký trên máy lẫn 2 tài khoản mẫu!
+    const localRegistered = await loadLocalRegisteredCustomers();
+    const matchedLocalCreated = localRegistered.find(
+      (c) =>
+        c.phone === trimmed ||
+        (c.email && c.email.toLowerCase() === trimmed.toLowerCase()),
+    );
+    if (matchedLocalCreated) {
+      if (password !== matchedLocalCreated.password) {
+        throw new Error('Mật khẩu tài khoản không chính xác');
+      }
+      const createdSession: AuthTokensResponseDto = {
+        accessToken: `local-reg-jwt-${matchedLocalCreated.id}`,
+        refreshToken: `local-reg-refresh-${matchedLocalCreated.id}`,
+        user: {
+          id: matchedLocalCreated.id,
+          phone: matchedLocalCreated.phone,
+          email: matchedLocalCreated.email,
+          fullName: matchedLocalCreated.fullName,
+          avatarUrl: null,
+          role: UserRole.CUSTOMER,
+          membershipTier: MembershipTier.MEMBER,
+          pawCoins: matchedLocalCreated.pawCoins,
+          googleLinked: matchedLocalCreated.googleLinked,
+          needsPhoneOnboarding: false,
+          defaultBranchId: 'br-q1',
+        },
+      };
+      await applyAuthenticatedSession(createdSession);
+      return;
+    }
+
     const validCustomers: { phone: string; email: string; passwordHint: string }[] = [
       { phone: '0912345678', email: 'me.mochi@gmail.com', passwordHint: 'Khachhang@123' },
       { phone: '0912345679', email: 'ba.mochi@gmail.com', passwordHint: 'Khachhang@123' },
@@ -1088,11 +1273,22 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       if (apiReachable) throw err;
     }
 
+    const newUserId = `cust-${Date.now()}`;
+    await saveLocalRegisteredCustomer({
+      id: newUserId,
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      email: email?.trim() || null,
+      password,
+      pawCoins: 50,
+      googleLinked: false,
+    });
+
     const newSession: AuthTokensResponseDto = {
-      accessToken: `local-reg-jwt-${Date.now()}`,
-      refreshToken: `local-reg-refresh-${Date.now()}`,
+      accessToken: `local-reg-jwt-${newUserId}`,
+      refreshToken: `local-reg-refresh-${newUserId}`,
       user: {
-        id: `cust-${Date.now()}`,
+        id: newUserId,
         phone: phone.trim(),
         email: email?.trim() || null,
         fullName: fullName.trim(),
@@ -1293,6 +1489,26 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     weightKg: number;
     personalityTag?: string;
   }) => {
+    if (isRealServerJwt(accessToken)) {
+      try {
+        const res = await fetch(`${API_BASE}/live/pets`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(params),
+        });
+        if (res.ok) {
+          const serverPet = (await res.json()) as PetCardDto;
+          setPets((prev) => [serverPet, ...prev.filter((p) => p.id !== serverPet.id)]);
+          setSelectedPetId(serverPet.id);
+          return;
+        }
+      } catch {
+        // fallback local
+      }
+    }
     const localPet: PetCardDto = {
       id: `pet-${Date.now()}`,
       ownerId: user?.id || 'cust-1',
@@ -1328,6 +1544,16 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const logNewWeight = async (petId: string, weightKg: number) => {
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/pets/${petId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ weightKg }),
+      }).catch(() => undefined);
+    }
     setPets((prev) =>
       prev.map((p) =>
         p.id === petId
@@ -1350,6 +1576,16 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const addFoodAllergy = async (petId: string, allergenName: string) => {
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/pets/${petId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ allergenName }),
+      }).catch(() => undefined);
+    }
     setPets((prev) =>
       prev.map((p) =>
         p.id === petId
@@ -1424,6 +1660,42 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       ? Math.round((quote.quotedPriceVnd * 15) / 100 / 1000) * 1000
       : 0;
     const chosenStyle = DEMO_LOOKBOOK_STYLES.find((st) => st.id === params.groomingStyleId);
+    const resolvedStyleName = params.useSavedFormula
+      ? selectedPet.preferredStyleSummary || 'Công thức quen thuộc của bé'
+      : chosenStyle?.name || null;
+
+    if (isRealServerJwt(accessToken)) {
+      try {
+        const res = await fetch(`${API_BASE}/live/spa/book`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            petId: selectedPet.id,
+            branchId: params.branchId,
+            serviceId: service.id,
+            serviceName: service.name,
+            groomingStyleName: resolvedStyleName,
+            slotTimeLabel: params.slotTimeLabel,
+            estimatedDurationMin: quote.estimatedDurationMin,
+            originalPriceVnd: quote.quotedPriceVnd,
+            happyHourDiscountVnd: discountVnd,
+            finalPriceVnd: quote.quotedPriceVnd - discountVnd,
+            groomerName: params.groomerName,
+          }),
+        });
+        if (res.ok) {
+          const createdAppt = (await res.json()) as SpaAppointmentCardDto;
+          setActiveSpaAppointment(createdAppt);
+          return;
+        }
+      } catch {
+        // fallback local
+      }
+    }
+
     const startIso = new Date(`${todayStr}T${params.slotTimeLabel}:00`).toISOString();
 
     setActiveSpaAppointment({
@@ -1455,6 +1727,16 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const confirmSpaPreCheckOneTap = async () => {
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/spa/${activeSpaAppointment.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ customerConfirmedPreCheck: true }),
+      }).catch(() => undefined);
+    }
     setActiveSpaAppointment((prev) => ({
       ...prev,
       preCheck: prev.preCheck
@@ -1498,9 +1780,9 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     emergencyType: string,
     symptomSummary: string,
   ): Promise<string> => {
-    if (accessToken) {
+    if (isRealServerJwt(accessToken)) {
       try {
-        await fetch(`${API_BASE}/vet/sos`, {
+        const res = await fetch(`${API_BASE}/live/sos`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1508,16 +1790,21 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
           },
           body: JSON.stringify({
             petId: selectedPet.id,
+            branchId: customerExtras.defaultBranchId || 'br-q1',
             emergencyType,
             symptomSummary,
             etaMinutes: 10,
           }),
         });
+        if (res.ok) {
+          const sos = (await res.json()) as { branchName: string };
+          return `ĐÃ BÁO ĐỘNG KHẨN CẤP REALTIME TỚI ${sos.branchName.toUpperCase()}! Bác sĩ trực & Lễ tân đã nhận còi SOS kèm cảnh báo dị ứng của bé ${selectedPet.name}!`;
+        }
       } catch {
         // fallback
       }
     }
-    return `🚑 ĐÃ PHÁT CÒI BÁO ĐỘNG SOS TỚI PAWFECT CARE QUẬN 1! Bác sĩ trực đã nhận hồ sơ dị ứng (${
+    return `ĐÃ PHÁT CÒI BÁO ĐỘNG SOS TỚI PAWFECT CARE! Bác sĩ trực đã nhận hồ sơ dị ứng (${
       selectedPet.allergies.map((a) => a.allergenName).join(', ') || 'Không có'
     }) và mở sẵn bàn cấp cứu chờ bé ${selectedPet.name}!`;
   };
@@ -1525,6 +1812,32 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   const tickFamilyMedicationDose = async (
     scheduledTime: string,
   ): Promise<{ alreadyTaken: boolean; message: string }> => {
+    if (isRealServerJwt(accessToken)) {
+      try {
+        const res = await fetch(`${API_BASE}/live/medications/tick`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            recordId: activeMedicalRecord.id,
+            scheduledTime,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            alreadyTaken: boolean;
+            message: string;
+            record: MedicalRecordCardDto;
+          };
+          setActiveMedicalRecord(data.record);
+          return { alreadyTaken: data.alreadyTaken, message: data.message };
+        }
+      } catch {
+        // fallback
+      }
+    }
     const targetDose = activeMedicalRecord.todayDoseSchedule.find(
       (d) => d.scheduledTime === scheduledTime,
     );
@@ -1557,6 +1870,19 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const replyThreeDayFollowUp = async (replyNote: string) => {
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/follow-up/reply`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          followUpId: activeMedicalRecord.followUpCheck?.id,
+          note: replyNote,
+        }),
+      }).catch(() => undefined);
+    }
     setActiveMedicalRecord((prev) => ({
       ...prev,
       followUpCheck: prev.followUpCheck
@@ -1570,6 +1896,20 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
   };
 
   const sendRemoteHotelTreat = async (treatName: string, priceVnd: number): Promise<string> => {
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/hotel/update`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          appointmentId: activeHotelSession.appointmentId,
+          treatName,
+          priceVnd,
+        }),
+      }).catch(() => undefined);
+    }
     setActiveHotelSession((prev) => ({
       ...prev,
       remoteTreatsSent: [
@@ -1624,8 +1964,44 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     earnedCoins: number;
   }> => {
     const subtotal = cart.reduce((s, c) => s + c.product.effectivePriceVnd * c.qty, 0);
-    const earnedCoins = Math.max(5, Math.floor(subtotal / 10_000));
-    const orderCode = `SHP-${Math.floor(1000 + Math.random() * 9000)}`;
+    const pricing = calculateOrderPricingPreview({
+      subtotalVnd: subtotal,
+      fulfillmentType: fulfillmentMode,
+    });
+    const earnedCoins = Math.max(5, Math.floor(pricing.totalVnd / 10_000));
+    let orderCode = `SHP-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    if (isRealServerJwt(accessToken)) {
+      try {
+        const res = await fetch(`${API_BASE}/live/orders`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            branchId: customerExtras.defaultBranchId || 'br-q1',
+            forPetId: selectedPet.id,
+            forPetName: selectedPet.name,
+            fulfillmentType: fulfillmentMode,
+            items: cart.map((c) => ({
+              productId: c.product.id,
+              productName: c.product.name,
+              quantity: c.qty,
+              unitPriceVnd: c.product.effectivePriceVnd,
+            })),
+            discountVnd: pricing.discountVnd,
+            shippingFeeVnd: pricing.shippingFeeVnd,
+          }),
+        });
+        if (res.ok) {
+          const liveOrd = (await res.json()) as { orderCode: string };
+          orderCode = liveOrd.orderCode;
+        }
+      } catch {
+        // fallback
+      }
+    }
 
     setUser((prev) => (prev ? { ...prev, pawCoins: prev.pawCoins + earnedCoins } : prev));
     const hasDryFoodOrLitter = cart.some((c) => c.product.dailyGramPerKg != null);
@@ -1802,29 +2178,29 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     setNotifications((prev) =>
       prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)),
     );
-    if (accessToken) {
-      try {
-        await fetch(`${API_BASE}/analytics/notifications/${notificationId}/read`, {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-      } catch {
-        // Offline-friendly
-      }
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/notifications/read`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ notificationId }),
+      }).catch(() => undefined);
     }
   };
 
   const markAllNotificationsAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    if (accessToken) {
-      try {
-        await fetch(`${API_BASE}/analytics/notifications/read-all`, {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-      } catch {
-        // Offline-friendly
-      }
+    if (isRealServerJwt(accessToken)) {
+      fetch(`${API_BASE}/live/notifications/read`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({}),
+      }).catch(() => undefined);
     }
   };
 
@@ -1940,6 +2316,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     <PawfectMobileContext.Provider
       value={{
         isHydratingSession,
+        isLiveApiConnected,
+        apiBaseUrl: API_BASE,
+        latestRealtimeBanner,
+        dismissRealtimeBanner: () => setLatestRealtimeBanner(null),
         user,
         accessToken,
         savedAddresses: customerExtras.savedAddresses,

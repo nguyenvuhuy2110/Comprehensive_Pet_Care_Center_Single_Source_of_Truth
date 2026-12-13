@@ -9,27 +9,26 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { PAWFECT_THEME } from '@pawfect/shared';
+import { QIAOMU_TOKENS } from './AnimateUiPrimitives';
+import { PetVectorIcon } from './PetBrandIcons';
 
 interface SosRadarPulseButtonProps {
   petName: string;
   onTriggerSos: () => void;
 }
 
-/**
- * Nút Cấp Cứu SOS Tỏa Sóng Radar Nhịp Tim 60fps + Rung Cảnh Báo Khẩn Cấp
- */
 export function SosRadarPulseButton({ petName, onTriggerSos }: SosRadarPulseButtonProps) {
   const ringScale = useSharedValue(1);
-  const ringOpacity = useSharedValue(0.55);
+  const ringOpacity = useSharedValue(0.45);
 
   useEffect(() => {
     ringScale.value = withRepeat(
-      withSequence(withTiming(1.18, { duration: 1100 }), withTiming(1, { duration: 0 })),
+      withSequence(withTiming(1.06, { duration: 1150 }), withTiming(1, { duration: 0 })),
       -1,
       false,
     );
     ringOpacity.value = withRepeat(
-      withSequence(withTiming(0, { duration: 1100 }), withTiming(0.55, { duration: 0 })),
+      withSequence(withTiming(0, { duration: 1150 }), withTiming(0.45, { duration: 0 })),
       -1,
       false,
     );
@@ -49,13 +48,18 @@ export function SosRadarPulseButton({ petName, onTriggerSos }: SosRadarPulseButt
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
           onTriggerSos();
         }}
-        style={styles.sosCore}
+        style={({ pressed }) => [
+          styles.sosCore,
+          pressed ? { transform: [{ scale: 0.97 }] } : null,
+        ]}
       >
-        <Text style={styles.sosIcon}>🚨</Text>
+        <View style={styles.sosShieldCircle}>
+          <PetVectorIcon name="sos-shield" size={24} color="#FFFFFF" secondaryColor="#FFD6DE" />
+        </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.sosTitle}>BÁO ĐỘNG CẤP CỨU SOS CHO {petName.toUpperCase()}</Text>
+          <Text style={styles.sosTitle}>BÁO ĐỘNG CẤP CỨU SOS • {petName.toUpperCase()}</Text>
           <Text style={styles.sosSub}>
-            Bắn còi báo trước bệnh sử & dị ứng tới Phòng Khám gần nhất ngay lập tức!
+            Bắn còi Realtime kèm bệnh sử &amp; dị ứng tới Bác sĩ trực cơ sở gần nhất!
           </Text>
         </View>
       </Pressable>
@@ -75,33 +79,40 @@ const styles = StyleSheet.create({
     bottom: -4,
     left: -4,
     right: -4,
-    borderRadius: 26,
+    borderRadius: 28,
     backgroundColor: PAWFECT_THEME.colors.dangerBerryNose,
   },
   sosCore: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: PAWFECT_THEME.colors.dangerBerryNose,
-    borderRadius: 22,
+    backgroundColor: '#E34056',
+    borderRadius: 24,
     paddingVertical: 15,
     paddingHorizontal: 16,
-    shadowColor: PAWFECT_THEME.colors.dangerBerryNose,
+    shadowColor: '#E34056',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
+    shadowOpacity: 0.32,
+    shadowRadius: 14,
     elevation: 5,
   },
-  sosIcon: {
-    fontSize: 30,
+  sosShieldCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.20)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sosTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '900',
   },
   sosSub: {
     marginTop: 2,
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     color: '#FFEAEF',
     fontSize: 11.5,
     fontWeight: '600',

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { PAWFECT_THEME, PetSpecies } from '@pawfect/shared';
 import {
   AnimatedSegmentedTabs,
   QIAOMU_TOKENS,
+  QiaomuSubScreenHeader,
   StaggerReveal,
   TactilePressable,
 } from '@/components/pawfect/AnimateUiPrimitives';
@@ -50,13 +52,19 @@ export default function LoyaltyCombosAndMemoriesTab() {
   const [toast, setToast] = useState<string | null>(null);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
       <BoneAndPawConfetti triggerKey={confettiKey} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
+        <QiaomuSubScreenHeader
+          eyebrow="SỔ TẮM GIA ĐÌNH & PAW COINS"
+          title="Đặc Quyền & Kỷ Niệm"
+          onBack={() => router.push('/(tabs)')}
+        />
+
         <FlyingCoinWalletCard
           memberName={user?.fullName || 'Gia đình Mochi & Bơ'}
           pawCoins={user?.pawCoins ?? 340}
