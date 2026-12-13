@@ -8,6 +8,7 @@ import {
   SosAlertStatus,
 } from '@pawfect/shared';
 import { getStoredAccessToken } from './api-client';
+import { fetchLiveCenterSnapshot, getEffectiveAdminBranchFilter } from './live-admin-sync';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 const todayStr = new Date().toISOString().slice(0, 10);
@@ -120,25 +121,28 @@ export const FALLBACK_BOARDING_SESSIONS: BoardingSessionCardDto[] = [
 ];
 
 export async function fetchActiveSosAlerts(): Promise<SosAlertCardDto[]> {
-  const token = getStoredAccessToken();
-  try {
-    const res = await fetch(`${API_BASE}/vet/sos`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
-    if (res.ok) {
-      const data = (await res.json()) as SosAlertCardDto[];
-      if (data.length > 0) return data;
-    }
-  } catch {
-    // fallback
+  const snap = await fetchLiveCenterSnapshot();
+  if (snap) {
+    return snap.sosAlerts;
   }
-  return FALLBACK_SOS_ALERTS;
+  const branch = getEffectiveAdminBranchFilter();
+  return branch && branch !== 'ALL'
+    ? FALLBACK_SOS_ALERTS.filter((s) => s.branchId === branch)
+    : FALLBACK_SOS_ALERTS;
+}
+
+export async function fetchLiveMedicalRecords(): Promise<MedicalRecordCardDto[]> {
+  const snap = await fetchLiveCenterSnapshot();
+  if (snap) {
+    return snap.medicalRecords;
+  }
+  return FALLBACK_MEDICAL_RECORDS;
 }
 
 export async function acknowledgeSosApi(sosId: string, status: SosAlertStatus): Promise<void> {
   const token = getStoredAccessToken();
   try {
-    await fetch(`${API_BASE}/vet/sos/${sosId}/status`, {
+    await fetch(`${API_BASE}/live/sos/${sosId}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -154,13 +158,23 @@ export async function acknowledgeSosApi(sosId: string, status: SosAlertStatus): 
 export async function createVetMedicalRecordApi(input: CreateMedicalRecordInput): Promise<void> {
   const token = getStoredAccessToken();
   try {
-    await fetch(`${API_BASE}/vet/medical-records`, {
+    const firstItem = input.prescriptionItems[0];
+    await fetch(`${API_BASE}/live/medical-records`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        petId: input.petId,
+        weightAtVisitKg: input.weightAtVisitKg,
+        temperatureC: input.temperatureC || 38.5,
+        symptoms: input.symptoms,
+        diagnosis: input.diagnosis,
+        recommendedProductIds: input.recommendedProductIds || [],
+        medicineName: firstItem?.medicineName || 'Apoquel 3.6mg',
+        dosageInstruction: firstItem?.dosageInstruction || '1/2 viên sau ăn',
+      }),
     });
   } catch {
     // fallback
@@ -173,13 +187,13 @@ export async function sendVetFollowUpFeedbackApi(
 ): Promise<void> {
   const token = getStoredAccessToken();
   try {
-    await fetch(`${API_BASE}/vet/follow-ups/${followUpId}/vet-feedback`, {
-      method: 'PATCH',
+    await fetch(`${API_BASE}/live/follow-up/reply`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ vetFeedbackNote }),
+      body: JSON.stringify({ followUpId, note: vetFeedbackNote }),
     });
   } catch {
     // fallback
@@ -187,17 +201,9 @@ export async function sendVetFollowUpFeedbackApi(
 }
 
 export async function fetchHotelSessions(): Promise<BoardingSessionCardDto[]> {
-  const token = getStoredAccessToken();
-  try {
-    const res = await fetch(`${API_BASE}/vet/hotel/sessions`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
-    if (res.ok) {
-      const list = (await res.json()) as BoardingSessionCardDto[];
-      if (list.length > 0) return list;
-    }
-  } catch {
-    // fallback
+  const snap = await fetchLiveCenterSnapshot();
+  if (snap) {
+    return snap.hotelSessions;
   }
   return FALLBACK_BOARDING_SESSIONS;
 }
@@ -208,13 +214,19 @@ export async function postHotelDiaryApi(
 ): Promise<void> {
   const token = getStoredAccessToken();
   try {
-    await fetch(`${API_BASE}/vet/hotel/${appointmentId}/diary`, {
+    await fetch(`${API_BASE}/live/hotel/update`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        appointmentId,
+        appetiteStatus: input.appetiteStatus,
+        pottyStatus: input.pottyStatus,
+        moodStatus: input.moodStatus,
+        staffCaption: input.staffCaption,
+      }),
     });
   } catch {
     // fallback

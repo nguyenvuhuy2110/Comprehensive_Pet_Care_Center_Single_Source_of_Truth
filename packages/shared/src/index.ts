@@ -9,3 +9,4 @@ export * from './shop.dto';
 export * from './loyalty.dto';
 export * from './analytics.dto';
 export * from './security-profile.dto';
+export * from './realtime.dto';

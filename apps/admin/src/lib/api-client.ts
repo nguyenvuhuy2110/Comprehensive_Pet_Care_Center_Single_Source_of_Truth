@@ -10,6 +10,7 @@ import {
   DEMO_ACCOUNTS_HINT,
   maskCustomerPhoneForRole,
   MembershipTier,
+  MULTI_BRANCH_STAFF_HINT,
   PetCardDto,
   PetGender,
   PetSpecies,
@@ -59,6 +60,23 @@ export const FALLBACK_BRANCHES: BranchSummaryDto[] = [
     maxGroomingTables: 4,
     maxVetRooms: 2,
     maxHotelCages: 24,
+    isActive: true,
+    staffCount: 3,
+  },
+  {
+    id: 'br-q7',
+    code: 'PAW-Q7',
+    name: 'Pawfect Care Phú Mỹ Hưng — Quận 7',
+    phone: '0901234999',
+    email: 'quan7@pawfectcare.vn',
+    address: '88 Nguyễn Lương Bằng, Phú Mỹ Hưng, Quận 7',
+    city: 'TP. Hồ Chí Minh',
+    openTime: '08:30',
+    closeTime: '20:30',
+    maxBathTubs: 4,
+    maxGroomingTables: 4,
+    maxVetRooms: 2,
+    maxHotelCages: 18,
     isActive: true,
     staffCount: 3,
   },
@@ -281,36 +299,38 @@ export async function adminLoginRequest(
     }
   }
 
-  // Khi chưa bật server PostgreSQL cục bộ: vẫn kiểm tra ĐÚNG SĐT/Email & ĐÚNG mật khẩu nhân sự chứ không cho nhập bừa!
-  const matchedStaff = DEMO_ACCOUNTS_HINT.find(
+  // Khi chưa bật server cục bộ: kiểm tra đầy đủ 10 tài khoản nhân sự trên cả 3 cơ sở
+  const matchedStaff = MULTI_BRANCH_STAFF_HINT.find(
     (acc) =>
-      acc.role !== UserRole.CUSTOMER &&
-      (acc.phone === trimmedId ||
-        `${acc.role.toLowerCase()}@pawfectcare.vn` === trimmedId.toLowerCase()),
+      acc.phone === trimmedId ||
+      acc.email.toLowerCase() === trimmedId.toLowerCase(),
   );
 
   if (!matchedStaff || password !== matchedStaff.passwordHint) {
-    throw new Error('Thông tin đăng nhập nhân sự không chính xác (Vui lòng kiểm tra SĐT & mật khẩu)');
+    throw new Error('Thông tin đăng nhập nhân sự không chính xác (Vui lòng kiểm tra SĐT/Email & mật khẩu)');
   }
 
+  const branchObj = matchedStaff.branchId
+    ? FALLBACK_BRANCHES.find((b) => b.id === matchedStaff.branchId)
+    : null;
   const branchName =
     matchedStaff.role === UserRole.ADMIN
-      ? 'Toàn chuỗi Pawfect Care'
-      : 'Pawfect Care Quận 1 — Flagship';
+      ? 'Toàn chuỗi Pawfect Care (3 cơ sở)'
+      : branchObj?.name || matchedStaff.branchShortVi;
 
   const verifiedLocalSession: AuthTokensResponseDto = {
     accessToken: `local-verified-${matchedStaff.role}-${Date.now()}`,
     refreshToken: `local-refresh-${matchedStaff.role}-${Date.now()}`,
     user: {
-      id: `staff-${matchedStaff.role.toLowerCase()}`,
+      id: `staff-${matchedStaff.phone}`,
       phone: matchedStaff.phone,
-      email: `${matchedStaff.role.toLowerCase()}@pawfectcare.vn`,
-      fullName: matchedStaff.labelVi,
+      email: matchedStaff.email,
+      fullName: matchedStaff.labelVi.split(' (')[0],
       avatarUrl: null,
       role: matchedStaff.role,
       membershipTier: MembershipTier.DIAMOND,
       pawCoins: 0,
-      branchId: matchedStaff.role === UserRole.ADMIN ? null : 'br-q1',
+      branchId: matchedStaff.branchId,
       branchName,
       staffTitle: matchedStaff.labelVi,
     },
@@ -376,12 +396,21 @@ export async function fetchStaffPets(search = ''): Promise<PetCardDto[]> {
   const viewerRole = viewer?.role ?? UserRole.RECEPTIONIST;
 
   try {
-    const url = `${API_BASE}/pets${search ? `?search=${encodeURIComponent(search)}` : ''}`;
-    const res = await fetch(url, {
+    const snapRes = await fetch(`${API_BASE}/live/snapshot`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: 'no-store',
     });
-    if (res.ok) {
-      return (await res.json()) as PetCardDto[];
+    if (snapRes.ok) {
+      const snap = (await snapRes.json()) as { pets: PetCardDto[] };
+      if (!search.trim()) return snap.pets;
+      const q = search.toLowerCase();
+      return snap.pets.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.ownerName.toLowerCase().includes(q) ||
+          p.ownerPhone.includes(q) ||
+          p.qrTagCode.toLowerCase().includes(q),
+      );
     }
   } catch {
     // fallback
@@ -494,16 +523,19 @@ export async function addInternalSafetyNoteApi(
 ) {
   const token = getStoredAccessToken();
   try {
-    const res = await fetch(`${API_BASE}/pets/${petId}/internal-notes`, {
-      method: 'POST',
+    const res = await fetch(`${API_BASE}/live/pets/${petId}`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ warningTag, content, isPinned: true }),
+      body: JSON.stringify({ warningTag, internalNote: content }),
     });
     if (res.ok) {
-      return await res.json();
+      const updatedPet = (await res.json()) as PetCardDto;
+      if (updatedPet.internalNotes?.[0]) {
+        return updatedPet.internalNotes[0];
+      }
     }
   } catch {
     // fallback

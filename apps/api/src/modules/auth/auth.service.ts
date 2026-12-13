@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -24,6 +25,7 @@ import { randomBytes } from 'crypto';
 import { AuthRateLimiterService } from '../../common/auth/auth-rate-limiter.service';
 import { JwtTokenService } from '../../common/auth/jwt-token.service';
 import { hashPassword, sha256Hex, verifyPassword } from '../../common/auth/password.util';
+import { LiveCenterStoreService } from '../../common/live-center/live-center.store';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 interface VerifiedGoogleIdentity {
@@ -40,7 +42,12 @@ export class AuthService {
     private readonly jwtTokens: JwtTokenService,
     private readonly rateLimiter: AuthRateLimiterService,
     private readonly config: ConfigService,
+    @Optional() private readonly liveStore?: LiveCenterStoreService,
   ) {}
+
+  private get useLiveStore(): boolean {
+    return Boolean(this.liveStore && this.prisma.isDatabaseConnected === false);
+  }
 
   private readonly userWithStaffInclude = {
     staffProfile: {
@@ -51,6 +58,9 @@ export class AuthService {
   };
 
   async registerCustomer(input: RegisterCustomerInput): Promise<AuthTokensResponseDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.registerCustomer(input);
+    }
     const existingPhone = await this.prisma.user.findUnique({ where: { phone: input.phone } });
     if (existingPhone) {
       throw new ConflictException('Số điện thoại này đã được đăng ký tài khoản');
@@ -83,6 +93,9 @@ export class AuthService {
   }
 
   async login(input: LoginInput, clientIp = 'unknown'): Promise<AuthTokensResponseDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.login(input, clientIp);
+    }
     const identifier = input.identifier.trim();
     const rateKey = `${clientIp}:${identifier}`;
     this.rateLimiter.assertNotLocked(rateKey);
@@ -118,6 +131,9 @@ export class AuthService {
   // --------------------------------------------------------------------------
 
   async signInWithGoogle(input: GoogleSignInInput): Promise<AuthTokensResponseDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.signInWithGoogle(input);
+    }
     const googleIdentity = await this.verifyGoogleIdentity(input);
 
     // 1. Tìm tài khoản đã gắn googleId hoặc trùng địa chỉ Email đã đăng ký trước đó
@@ -255,6 +271,9 @@ export class AuthService {
   // --------------------------------------------------------------------------
 
   async refreshTokens(refreshToken: string): Promise<AuthTokensResponseDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.refreshTokens(refreshToken);
+    }
     const claims = this.jwtTokens.verifyRefreshToken(refreshToken);
     const user = await this.prisma.user.findUnique({
       where: { id: claims.sub },
@@ -273,6 +292,9 @@ export class AuthService {
   }
 
   async logout(userId: string): Promise<{ message: string }> {
+    if (this.useLiveStore) {
+      return this.liveStore!.logout(userId);
+    }
     await this.prisma.user.update({
       where: { id: userId },
       data: { refreshTokenHash: null },
@@ -285,6 +307,9 @@ export class AuthService {
     currentPassword: string,
     newPassword: string,
   ): Promise<{ message: string }> {
+    if (this.useLiveStore) {
+      return this.liveStore!.changePassword(userId, currentPassword, newPassword);
+    }
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || !verifyPassword(currentPassword, user.passwordHash)) {
       throw new BadRequestException('Mật khẩu hiện tại không đúng');
@@ -302,6 +327,9 @@ export class AuthService {
   }
 
   async getMe(userId: string): Promise<AuthUserProfileDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.getMe(userId);
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: this.userWithStaffInclude,
@@ -319,6 +347,9 @@ export class AuthService {
   // --------------------------------------------------------------------------
 
   async listStaffAccounts(): Promise<StaffAccountSummaryDto[]> {
+    if (this.useLiveStore) {
+      return this.liveStore!.listStaffAccounts();
+    }
     const staffUsers = await this.prisma.user.findMany({
       where: {
         role: { not: PrismaRole.CUSTOMER },
@@ -354,6 +385,9 @@ export class AuthService {
     adminUserId: string,
     input: CreateStaffAccountInput,
   ): Promise<StaffAccountSummaryDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.createStaffAccount(adminUserId, input);
+    }
     const branch = await this.prisma.branch.findUnique({ where: { id: input.branchId } });
     if (!branch) {
       throw new NotFoundException('Không tìm thấy chi nhánh công tác được chọn');
@@ -436,6 +470,9 @@ export class AuthService {
     staffUserId: string,
     input: UpdateStaffStatusInput,
   ): Promise<StaffAccountSummaryDto> {
+    if (this.useLiveStore) {
+      return this.liveStore!.updateStaffStatusOrBranch(adminUserId, staffUserId, input);
+    }
     if (adminUserId === staffUserId && input.isActive === false) {
       throw new BadRequestException('Bạn không thể tự khóa tài khoản Chủ chuỗi của chính mình');
     }

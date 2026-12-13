@@ -12,6 +12,7 @@ import {
   UpsertProductInput,
 } from '@pawfect/shared';
 import { getStoredAccessToken } from './api-client';
+import { fetchLiveCenterSnapshot, getEffectiveAdminBranchFilter } from './live-admin-sync';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -267,19 +268,42 @@ export async function createProductApi(input: UpsertProductInput): Promise<void>
 }
 
 export async function fetchAdminOrders(): Promise<OrderCardDto[]> {
+  const snap = await fetchLiveCenterSnapshot();
+  if (snap) {
+    return snap.orders;
+  }
+  const branch = getEffectiveAdminBranchFilter();
+  return branch && branch !== 'ALL'
+    ? FALLBACK_SHOP_ORDERS.filter((o) => o.branchId === branch)
+    : FALLBACK_SHOP_ORDERS;
+}
+
+export async function createPosOrderLiveApi(payload: {
+  branchId?: string;
+  items: { productId: string; productName: string; quantity: number; unitPriceVnd: number }[];
+}): Promise<OrderCardDto | null> {
   const token = getStoredAccessToken();
   try {
-    const res = await fetch(`${API_BASE}/shop/orders`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    const res = await fetch(`${API_BASE}/live/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        branchId: payload.branchId,
+        forPetName: 'Khách tại quầy',
+        fulfillmentType: OrderFulfillmentType.IN_STORE_POS,
+        items: payload.items,
+        discountVnd: 0,
+        shippingFeeVnd: 0,
+      }),
     });
-    if (res.ok) {
-      const list = (await res.json()) as OrderCardDto[];
-      if (list.length > 0) return list;
-    }
+    if (res.ok) return (await res.json()) as OrderCardDto;
   } catch {
     // fallback
   }
-  return FALLBACK_SHOP_ORDERS;
+  return null;
 }
 
 export async function updateOrderStatusApi(
@@ -289,7 +313,7 @@ export async function updateOrderStatusApi(
 ): Promise<void> {
   const token = getStoredAccessToken();
   try {
-    await fetch(`${API_BASE}/shop/orders/${orderId}/fulfillment`, {
+    await fetch(`${API_BASE}/live/orders/${orderId}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -303,17 +327,6 @@ export async function updateOrderStatusApi(
 }
 
 export async function cancelOrderRestoreStockApi(orderId: string, reason: string): Promise<void> {
-  const token = getStoredAccessToken();
-  try {
-    await fetch(`${API_BASE}/shop/orders/${orderId}/cancel`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ reason }),
-    });
-  } catch {
-    // fallback
-  }
+  void reason;
+  await updateOrderStatusApi(orderId, OrderStatus.CANCELLED, false);
 }

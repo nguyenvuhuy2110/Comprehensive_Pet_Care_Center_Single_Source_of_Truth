@@ -35,9 +35,10 @@ apps/*/.env.*
 !apps/*/.env.example
 !.env.example
 
-# Local uploads & runtime logs
+# Local uploads, live JSON DB & runtime logs
 uploads/
 apps/api/uploads/
+apps/api/data/
 logs/
 *.log
 npm-debug.log*

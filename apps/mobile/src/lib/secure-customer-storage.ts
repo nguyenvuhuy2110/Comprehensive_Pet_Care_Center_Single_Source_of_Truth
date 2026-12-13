@@ -8,6 +8,39 @@ import {
 
 const KEY_SESSION = 'pawfect_secure_session_v130';
 const KEY_PROFILE_EXTRAS = 'pawfect_secure_profile_extras_v130';
+const KEY_LOCAL_CUSTOMERS = 'pawfect_secure_local_accounts_v210';
+
+export interface StoredLocalCustomerCredential {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  password: string;
+  pawCoins: number;
+  googleLinked: boolean;
+}
+
+export async function loadLocalRegisteredCustomers(): Promise<StoredLocalCustomerCredential[]> {
+  try {
+    const raw = await getItemSafe(KEY_LOCAL_CUSTOMERS);
+    if (!raw) return [];
+    return JSON.parse(raw) as StoredLocalCustomerCredential[];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveLocalRegisteredCustomer(
+  account: StoredLocalCustomerCredential,
+): Promise<void> {
+  const existing = await loadLocalRegisteredCustomers();
+  const filtered = existing.filter(
+    (c) =>
+      c.phone !== account.phone &&
+      (!account.email || c.email?.toLowerCase() !== account.email.toLowerCase()),
+  );
+  await setItemSafe(KEY_LOCAL_CUSTOMERS, JSON.stringify([account, ...filtered]));
+}
 
 export interface StoredCustomerExtras {
   defaultBranchId: string | null;

@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   AnalyticsPeriod,
@@ -25,12 +28,15 @@ import {
   PreCheckFlag,
   resolveHomePortalForRole,
   ServiceCategory,
+  SosAlertStatus,
   SPA_STAGE_TIMELINE,
+  SpaStage,
   TriageTrafficLight,
   UserRole,
 } from '@pawfect/shared';
 import { AuthRateLimiterService } from '../common/auth/auth-rate-limiter.service';
 import { JwtTokenService } from '../common/auth/jwt-token.service';
+import { LiveCenterStoreService } from '../common/live-center/live-center.store';
 import { ReviewsNotificationsService } from '../modules/analytics/reviews-notifications.service';
 import { AuthService } from '../modules/auth/auth.service';
 import { CustomerProfileService } from '../modules/auth/customer-profile.service';
@@ -822,6 +828,250 @@ describe('Pawfect Care v1.0.0 — Automated Business Flows & Operational Edge-Ca
       assert.equal(fullProfile.phone, '0938123456');
       assert.equal(fullProfile.needsPhoneOnboarding, false);
       assert.equal(fullProfile.savedAddresses.length, 1);
+    });
+  });
+
+  // ==========================================================================
+  // 5. LUỒNG 5 (v2.1.0): REAL ACCOUNT REGISTRATION, 3-BRANCH STRICT RBAC ISOLATION & REALTIME HUB
+  // ==========================================================================
+  describe('Flow 5: Live Persistent Registration, 3-Branch Isolation, Admin Global Control & Bidirectional Realtime Notifications', () => {
+    function createIsolatedLiveStore() {
+      const tmpFile = path.join(
+        os.tmpdir(),
+        `pawfect-test-live-${Date.now()}-${Math.random().toString(16).slice(2)}.json`,
+      );
+      const mockConfig = {
+        get: (key: string, fallback = '') => {
+          if (key === 'LIVE_CENTER_DB_PATH') return tmpFile;
+          if (key === 'NODE_ENV') return 'development';
+          return fallback;
+        },
+      };
+      const store = new LiveCenterStoreService(
+        new JwtTokenService(mockConfig as never),
+        new AuthRateLimiterService(),
+        mockConfig as never,
+      );
+      return {
+        store,
+        cleanup: () => {
+          if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+        },
+      };
+    }
+
+    it('registers a real customer account with scrypt, supports logout + re-login, and notifies Admin & Receptionist', async () => {
+      const { store, cleanup } = createIsolatedLiveStore();
+      try {
+        const reg = await store.registerCustomer({
+          fullName: 'Nguyễn Vũ Huy',
+          phone: '0977889900',
+          email: 'huy.real@gmail.com',
+          password: 'Password@123',
+        });
+        assert.equal(reg.user.fullName, 'Nguyễn Vũ Huy');
+        assert.equal(reg.user.pawCoins, 50);
+
+        store.logout(reg.user.id);
+
+        // Re-login with phone AND email must succeed with real scrypt verification
+        const reloginPhone = await store.login({
+          identifier: '0977889900',
+          password: 'Password@123',
+        });
+        assert.equal(reloginPhone.user.id, reg.user.id);
+
+        const reloginEmail = await store.login({
+          identifier: 'huy.real@gmail.com',
+          password: 'Password@123',
+        });
+        assert.equal(reloginEmail.user.phone, '0977889900');
+
+        // Admin receives realtime registration notification
+        const adminSnap = store.getSnapshotForViewer({
+          userId: 'staff-1',
+          phone: '0900000001',
+          role: UserRole.ADMIN,
+          branchId: null,
+        });
+        assert.ok(
+          adminSnap.notifications.some((n) => n.title.includes('Nguyễn Vũ Huy')),
+        );
+      } finally {
+        cleanup();
+      }
+    });
+
+    it('enforces strict 3-Branch Isolation (Quận 1 vs Thảo Điền vs Quận 7) while granting Admin global & per-branch control', async () => {
+      const { store, cleanup } = createIsolatedLiveStore();
+      try {
+        const custViewer = {
+          userId: 'cust-1',
+          phone: '0912345678',
+          role: UserRole.CUSTOMER,
+          branchId: null,
+        };
+
+        // Customer books a new Spa session at Thảo Điền (br-td)
+        const tdAppt = store.bookSpaAppointment(custViewer, {
+          petId: 'pet-mochi',
+          branchId: 'br-td',
+          serviceId: 'srv-full-groom',
+          serviceName: 'Tắm Dưỡng & Cắt Tỉa Teddy',
+          groomingStyleName: 'Teddy Bear',
+          slotTimeLabel: '11:00',
+          estimatedDurationMin: 120,
+          originalPriceVnd: 350000,
+          happyHourDiscountVnd: 52000,
+          finalPriceVnd: 298000,
+          groomerName: 'Phạm Minh Khôi',
+        });
+
+        // 1) Thảo Điền Receptionist (br-td) sees ONLY br-td appointments & notifications
+        const tdReceptionSnap = store.getSnapshotForViewer({
+          userId: 'staff-5',
+          phone: '0900000012',
+          role: UserRole.RECEPTIONIST,
+          branchId: 'br-td',
+        });
+        assert.ok(tdReceptionSnap.spaAppointments.every((a) => a.branchId === 'br-td'));
+        assert.ok(tdReceptionSnap.spaAppointments.some((a) => a.id === tdAppt.id));
+
+        // 2) Quận 1 Groomer (br-q1) CANNOT see Thảo Điền's appointment AND is blocked from mutating it!
+        const q1GroomerViewer = {
+          userId: 'staff-3',
+          phone: '0900000003',
+          role: UserRole.GROOMER,
+          branchId: 'br-q1',
+        };
+        const q1GroomerSnap = store.getSnapshotForViewer(q1GroomerViewer);
+        assert.ok(q1GroomerSnap.spaAppointments.every((a) => a.branchId === 'br-q1'));
+        assert.equal(
+          q1GroomerSnap.spaAppointments.some((a) => a.id === tdAppt.id),
+          false,
+        );
+        // PII Phone masking & financial hiding for Groomer
+        assert.equal(q1GroomerSnap.spaAppointments[0].customerPhone, '0912***678');
+        assert.equal(q1GroomerSnap.spaAppointments[0].finalPriceVnd, 0);
+        assert.equal(q1GroomerSnap.orders.length, 0);
+
+        assert.throws(
+          () =>
+            store.advanceSpaStageOrPreCheck(q1GroomerViewer, tdAppt.id, {
+              stage: SpaStage.BATHING,
+            }),
+          /Chặn truy cập liên cơ sở/,
+        );
+
+        // 3) Admin sees ALL 3 branches by default, can filter to br-q7, and can create/lock branch staff
+        const adminViewer = {
+          userId: 'staff-1',
+          phone: '0900000001',
+          role: UserRole.ADMIN,
+          branchId: null,
+        };
+        const adminAllSnap = store.getSnapshotForViewer(adminViewer, 'ALL');
+        assert.equal(adminAllSnap.branches.length, 3);
+        assert.ok(adminAllSnap.spaAppointments.length >= 4);
+
+        const adminQ7Snap = store.getSnapshotForViewer(adminViewer, 'br-q7');
+        assert.ok(adminQ7Snap.spaAppointments.every((a) => a.branchId === 'br-q7'));
+
+        const newQ7Staff = store.createStaffAccount('staff-1', {
+          fullName: 'Lê Thu Trang',
+          phone: '0909888777',
+          email: 'trang.q7@pawfectcare.vn',
+          password: 'StaffPassword@123',
+          role: UserRole.RECEPTIONIST,
+          branchId: 'br-q7',
+          title: 'Lễ tân Phú Mỹ Hưng',
+          specialties: [],
+        });
+        const staffLogin = await store.login({
+          identifier: '0909888777',
+          password: 'StaffPassword@123',
+        });
+        assert.equal(staffLogin.user.branchId, 'br-q7');
+
+        // Admin locks account -> login immediately blocked
+        store.updateStaffStatusOrBranch('staff-1', newQ7Staff.id, { isActive: false });
+        await assert.rejects(
+          () => store.login({ identifier: '0909888777', password: 'StaffPassword@123' }),
+          /đã bị khóa/,
+        );
+      } finally {
+        cleanup();
+      }
+    });
+
+    it('delivers bidirectional Realtime Notifications between Customer, Branch Vet/Groomer & Admin', () => {
+      const { store, cleanup } = createIsolatedLiveStore();
+      try {
+        const custViewer = {
+          userId: 'cust-1',
+          phone: '0912345678',
+          role: UserRole.CUSTOMER,
+          branchId: null,
+        };
+        const q7VetViewer = {
+          userId: 'staff-10',
+          phone: '0900000024',
+          role: UserRole.VET,
+          branchId: 'br-q7',
+        };
+        const q1VetViewer = {
+          userId: 'staff-4',
+          phone: '0900000004',
+          role: UserRole.VET,
+          branchId: 'br-q1',
+        };
+        const adminViewer = {
+          userId: 'staff-1',
+          phone: '0900000001',
+          role: UserRole.ADMIN,
+          branchId: null,
+        };
+
+        // 1) Customer triggers Emergency SOS to Quận 7 (br-q7)
+        const sos = store.triggerEmergencySos(custViewer, {
+          petId: 'pet-mochi',
+          branchId: 'br-q7',
+          emergencyType: 'Sốc phản vệ cấp',
+          symptomSummary: 'Sưng mắt sau khi bị ong đốt',
+          etaMinutes: 7,
+        });
+
+        // Quận 7 Vet AND Admin receive the SOS alert; Quận 1 Vet does NOT!
+        const q7VetSnap = store.getSnapshotForViewer(q7VetViewer);
+        const q1VetSnap = store.getSnapshotForViewer(q1VetViewer);
+        const adminSnap = store.getSnapshotForViewer(adminViewer);
+        assert.equal(q7VetSnap.sosAlerts.length, 1);
+        assert.equal(q1VetSnap.sosAlerts.length, 0);
+        assert.equal(adminSnap.sosAlerts.length, 1);
+
+        // 2) Quận 7 Vet acknowledges SOS -> Customer immediately receives realtime reassurance notification
+        store.updateSosStatus(q7VetViewer, sos.id, SosAlertStatus.ACKNOWLEDGED);
+        const custAfterSos = store.getSnapshotForViewer(custViewer);
+        assert.ok(
+          custAfterSos.notifications.some((n) =>
+            n.title.includes('đã mở sẵn Phòng Cấp Cứu'),
+          ),
+        );
+
+        // 3) Admin broadcasts VIP promo -> Customer immediately receives it
+        store.sendAdminPromoBroadcast(adminViewer, {
+          title: 'Tặng Voucher Sục Ozone Miễn Phí',
+          body: 'Áp dụng toàn chuỗi cuối tuần này!',
+        });
+        const custAfterPromo = store.getSnapshotForViewer(custViewer);
+        assert.ok(
+          custAfterPromo.notifications.some((n) =>
+            n.title.includes('Tặng Voucher Sục Ozone Miễn Phí'),
+          ),
+        );
+      } finally {
+        cleanup();
+      }
     });
   });
 });

@@ -74,6 +74,22 @@ export default function StaffAccountsRbacPage() {
     );
   }
 
+  async function handleTransferBranch(staff: StaffAccountSummaryDto, nextBranchId: string) {
+    if (staff.role === UserRole.ADMIN) return;
+    await updateStaffAccountStatusApi(staff.id, { branchId: nextBranchId });
+    const targetBranch = branches.find((b) => b.id === nextBranchId);
+    setStaffList((prev) =>
+      prev.map((s) =>
+        s.id === staff.id
+          ? { ...s, branchId: nextBranchId, branchName: targetBranch?.name || nextBranchId }
+          : s,
+      ),
+    );
+    setToast(
+      `Đã điều chuyển ${staff.fullName} (${staff.role}) sang ${targetBranch?.name || nextBranchId}!`,
+    );
+  }
+
   return (
     <AdminPortalNav>
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
@@ -265,27 +281,41 @@ export default function StaffAccountsRbacPage() {
                       </div>
 
                       {st.role !== UserRole.ADMIN && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActive(st)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
-                            st.isActive
-                              ? 'border border-berry/40 bg-white text-berry hover:bg-berry-soft'
-                              : 'bg-mint text-white hover:bg-mint-dark'
-                          }`}
-                        >
-                          {st.isActive ? (
-                            <>
-                              <Lock className="h-3.5 w-3.5" />
-                              <span>Khóa ca trực</span>
-                            </>
-                          ) : (
-                            <>
-                              <Unlock className="h-3.5 w-3.5" />
-                              <span>Mở khóa lại</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={st.branchId || 'br-q1'}
+                            onChange={(e) => void handleTransferBranch(st, e.target.value)}
+                            className="rounded-full border border-cream-border bg-white px-3 py-1.5 text-xs font-bold text-cocoa outline-none focus:border-peach"
+                          >
+                            {branches.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.code} • {b.name.split(' —')[0]}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(st)}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                              st.isActive
+                                ? 'border border-berry/40 bg-white text-berry hover:bg-berry-soft'
+                                : 'bg-mint text-white hover:bg-mint-dark'
+                            }`}
+                          >
+                            {st.isActive ? (
+                              <>
+                                <Lock className="h-3.5 w-3.5" />
+                                <span>Khóa ca trực</span>
+                              </>
+                            ) : (
+                              <>
+                                <Unlock className="h-3.5 w-3.5" />
+                                <span>Mở khóa lại</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
