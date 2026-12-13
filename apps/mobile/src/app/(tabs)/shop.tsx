@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import {
   calculateOrderPricingPreview,
@@ -18,17 +19,20 @@ import {
   PetSafetyMatchStatus,
   ProductCategoryType,
 } from '@pawfect/shared';
+import {
+  AnimatedCoinCounter,
+  AnimatedSegmentedTabs,
+  QIAOMU_TOKENS,
+  StaggerReveal,
+  TactilePressable,
+} from '@/components/pawfect/AnimateUiPrimitives';
 import { BoneAndPawConfetti } from '@/components/pawfect/BoneAndPawConfetti';
 import { PetIconName, PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { PetBubbleSwitcher } from '@/components/pawfect/PetBubbleSwitcher';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
 
-/**
- * Kệ Hàng Smart Pet Shop Lưới 2 Cột Hiện Đại + Ngăn Kéo Giỏ Hàng Bottom Sheet:
- * - Gọn thoáng chuẩn iOS E-commerce (không còn nhồi nhét dài lê thê)
- * - Tự động lấy Địa chỉ giao hàng mặc định từ Sổ Địa Chỉ Khách Hàng đã lưu
- * - Bộ lọc an toàn & chặn đỏ món ăn gây dị ứng riêng cho từng bé
- */
+type ShopFilterTab = 'ALL' | 'KIBBLE' | 'TREATS' | 'CARE';
+
 export default function SmartPetShopGridTab() {
   const {
     pets,
@@ -47,6 +51,7 @@ export default function SmartPetShopGridTab() {
     oneTapRefillSmartPantry,
   } = usePawfectMobile();
 
+  const [categoryTab, setCategoryTab] = useState<ShopFilterTab>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showCartSheet, setShowCartSheet] = useState(false);
   const [confettiKey, setConfettiKey] = useState(0);
@@ -76,6 +81,29 @@ export default function SmartPetShopGridTab() {
         }),
       }))
       .filter((p) => p.safety.status !== PetSafetyMatchStatus.SPECIES_MISMATCH)
+      .filter((p) => {
+        if (categoryTab === 'KIBBLE') {
+          return (
+            p.categoryType === ProductCategoryType.DRY_FOOD ||
+            p.categoryType === ProductCategoryType.VET_PRESCRIPTION_DIET
+          );
+        }
+        if (categoryTab === 'TREATS') {
+          return (
+            p.categoryType === ProductCategoryType.TREATS_SNACKS ||
+            p.categoryType === ProductCategoryType.WET_FOOD_PATE
+          );
+        }
+        if (categoryTab === 'CARE') {
+          return (
+            p.categoryType === ProductCategoryType.CAT_LITTER ||
+            p.categoryType === ProductCategoryType.TOYS ||
+            p.categoryType === ProductCategoryType.ACCESSORIES ||
+            p.categoryType === ProductCategoryType.SHAMPOO_CARE
+          );
+        }
+        return true;
+      })
       .filter((p) => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q))
       .sort((a, b) => {
         const rank = {
@@ -86,7 +114,7 @@ export default function SmartPetShopGridTab() {
         };
         return rank[a.safety.status] - rank[b.safety.status];
       });
-  }, [shopProducts, selectedPet, petAllergens, vetSkus, searchQuery]);
+  }, [shopProducts, selectedPet, petAllergens, vetSkus, searchQuery, categoryTab]);
 
   const totalCartItems = cart.reduce((acc, c) => acc + c.qty, 0);
   const subtotalVnd = cart.reduce(
@@ -99,20 +127,22 @@ export default function SmartPetShopGridTab() {
   });
 
   function resolveProductVisual(catType: ProductCategoryType): {
+    use3dKibbleStudio: boolean;
     icon: PetIconName;
     bg: string;
     accent: string;
   } {
     switch (catType) {
+      case ProductCategoryType.DRY_FOOD:
+      case ProductCategoryType.VET_PRESCRIPTION_DIET:
+        return { use3dKibbleStudio: true, icon: 'pet-bowl', bg: '#FAF2E8', accent: '#E0A224' };
       case ProductCategoryType.CAT_LITTER:
-        return { icon: 'bath-tub', bg: '#EAF8F5', accent: '#49B3A7' };
+        return { use3dKibbleStudio: false, icon: 'bath-tub', bg: '#E6F8F5', accent: '#38B8A9' };
       case ProductCategoryType.TREATS_SNACKS:
       case ProductCategoryType.WET_FOOD_PATE:
-        return { icon: 'treat-salmon', bg: '#FFEEE9', accent: '#FF8A7A' };
-      case ProductCategoryType.VET_PRESCRIPTION_DIET:
-        return { icon: 'vaccine-hero', bg: '#E6F8F5', accent: '#238C80' };
+        return { use3dKibbleStudio: false, icon: 'treat-salmon', bg: '#FFECE7', accent: '#FF7E6B' };
       default:
-        return { icon: 'pet-bowl', bg: '#FFF6DE', accent: '#E0A224' };
+        return { use3dKibbleStudio: false, icon: 'toy-yarn', bg: '#F4EEFF', accent: '#9163F2' };
     }
   }
 
@@ -124,60 +154,78 @@ export default function SmartPetShopGridTab() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {/* Header + Nút Giỏ hàng nổi góc trên */}
+        {/* Qiaomu Editorial Header + Cart Counter Pill */}
         <View style={styles.topRow}>
-          <View>
-            <Text style={styles.pageTitle}>Cửa hàng cho {selectedPet.name}</Text>
-            <Text style={styles.pageSub}>Đã bật bộ lọc chống dị ứng theo Pet ID</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.eyebrow}>DINH DƯỠNG CÁ NHÂN HÓA</Text>
+            <Text style={styles.pageTitle}>Kệ hàng của {selectedPet.name}</Text>
           </View>
 
-          <Pressable
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setShowCartSheet(true);
-            }}
+          <TactilePressable
+            scaleTo={0.93}
+            haptic="selection"
+            onPress={() => setShowCartSheet(true)}
             style={styles.cartHeaderBtn}
           >
-            <PetVectorIcon name="pet-bowl" size={19} />
+            <PetVectorIcon name="pet-bowl" size={18} />
             <Text style={styles.cartHeaderText}>Giỏ ({totalCartItems})</Text>
-          </Pressable>
+          </TactilePressable>
         </View>
 
         <PetBubbleSwitcher pets={pets} selectedPetId={selectedPet.id} onSelect={selectPet} />
 
-        {/* Thanh tìm kiếm bo tròn gọn sạch */}
+        {/* Smart Pantry Hero Card với hình 3D Studio Kibble Bowl */}
+        <StaggerReveal index={0}>
+          <View style={styles.pantryStudioBanner}>
+            <Image
+              source={require('../../../assets/shop-kibble-3d.png')}
+              style={styles.pantry3dArt}
+              contentFit="cover"
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.pantryEyebrow}>TỦ HẠT THÔNG MINH</Text>
+              <Text style={styles.pantryTitle}>
+                Còn {activeSmartPantryBowl.daysLeft} ngày ({activeSmartPantryBowl.fillPercent}%)
+              </Text>
+              <Text style={styles.pantrySub} numberOfLines={1}>
+                {activeSmartPantryBowl.productName}
+              </Text>
+            </View>
+            <TactilePressable
+              scaleTo={0.93}
+              haptic="medium"
+              onPress={() => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                oneTapRefillSmartPantry();
+                setToast(`Đã đổ đầy tủ hạt & thêm bao mới vào giỏ của ${selectedPet.name}!`);
+              }}
+              style={styles.refillBtn}
+            >
+              <Text style={styles.refillBtnText}>Đặt lại</Text>
+            </TactilePressable>
+          </View>
+        </StaggerReveal>
+
+        {/* Thanh lọc danh mục trượt mượt chuẩn Animate UI */}
+        <AnimatedSegmentedTabs
+          options={[
+            { key: 'ALL', label: 'Tất cả' },
+            { key: 'KIBBLE', label: 'Hạt 3D' },
+            { key: 'TREATS', label: 'Súp & Bánh' },
+            { key: 'CARE', label: 'Cát & Đồ' },
+          ]}
+          value={categoryTab}
+          onChange={setCategoryTab}
+        />
+
+        {/* Thanh tìm kiếm gọn thoáng */}
         <TextInput
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder={`Tìm hạt, súp thưởng, cát cho ${selectedPet.name}...`}
-          placeholderTextColor="#B59E8D"
+          placeholder={`Tìm hạt, súp cá hồi, cát hữu cơ cho ${selectedPet.name}...`}
+          placeholderTextColor="#B29B8A"
           style={styles.searchBar}
         />
-
-        {/* Thanh Trạng Thái Bát Hạt Smart Pantry Gọn Mảnh */}
-        <View style={styles.pantryBanner}>
-          <View style={styles.pantryIconWrap}>
-            <PetVectorIcon name="pet-bowl" size={22} color="#8F5F00" secondaryColor="#FFC857" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.pantryTitle}>
-              Tủ hạt còn {activeSmartPantryBowl.daysLeft} ngày ({activeSmartPantryBowl.fillPercent}%)
-            </Text>
-            <Text style={styles.pantrySub} numberOfLines={1}>
-              {activeSmartPantryBowl.productName}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              oneTapRefillSmartPantry();
-              setToast(`Đã đổ đầy tủ hạt & thêm bao mới vào giỏ của ${selectedPet.name}!`);
-            }}
-            style={styles.refillBtn}
-          >
-            <Text style={styles.refillBtnText}>Đặt lại</Text>
-          </Pressable>
-        </View>
 
         {toast && (
           <View style={styles.toastPill}>
@@ -185,104 +233,123 @@ export default function SmartPetShopGridTab() {
           </View>
         )}
 
-        {/* LƯỚI KỆ HÀNG 2 CỘT CHUẨN THƯƠNG MẠI ĐIỆN TỬ HIỆN ĐẠI */}
+        {/* LƯỚI KỆ HÀNG 2 CỘT CHUẨN QIAOMU E-COMMERCE */}
         <View style={styles.twoColGrid}>
-          {evaluatedProducts.map((prod) => {
+          {evaluatedProducts.map((prod, idx) => {
             const isDanger = prod.safety.status === PetSafetyMatchStatus.ALLERGY_WARNING;
             const isVet = prod.safety.status === PetSafetyMatchStatus.VET_RECOMMENDED;
             const visual = resolveProductVisual(prod.categoryType);
 
             return (
-              <View
+              <StaggerReveal
                 key={prod.id}
-                style={[
-                  styles.productTile,
-                  isDanger ? styles.tileDanger : isVet ? styles.tileVet : null,
-                ]}
+                index={Math.min(idx, 5)}
+                style={styles.productTileWrap}
               >
-                {/* Khung Hình Minh Họa Sản Phẩm Sạch Đẹp */}
-                <View style={[styles.productArtBox, { backgroundColor: visual.bg }]}>
-                  <PetVectorIcon
-                    name={visual.icon}
-                    size={42}
-                    color={PAWFECT_THEME.colors.textCocoa}
-                    secondaryColor={visual.accent}
-                  />
-                  <View
-                    style={[
-                      styles.safetyTagFloating,
-                      isDanger
-                        ? { backgroundColor: '#FFE5E8' }
-                        : isVet
-                          ? { backgroundColor: '#DDF6F1' }
-                          : { backgroundColor: '#FFFFFF' },
-                    ]}
-                  >
-                    <Text
+                <View
+                  style={[
+                    styles.productTile,
+                    isDanger ? styles.tileDanger : isVet ? styles.tileVet : null,
+                  ]}
+                >
+                  <View style={[styles.productArtBox, { backgroundColor: visual.bg }]}>
+                    {visual.use3dKibbleStudio ? (
+                      <Image
+                        source={require('../../../assets/shop-kibble-3d.png')}
+                        style={styles.productStudioImg}
+                        contentFit="cover"
+                      />
+                    ) : (
+                      <PetVectorIcon
+                        name={visual.icon}
+                        size={42}
+                        color={QIAOMU_TOKENS.palette.inkPrimary}
+                        secondaryColor={visual.accent}
+                      />
+                    )}
+                    <View
                       style={[
-                        styles.safetyTagText,
+                        styles.safetyTagFloating,
                         isDanger
-                          ? { color: '#D93B4E' }
+                          ? { backgroundColor: '#FFE5E8' }
                           : isVet
-                            ? { color: '#1E7B70' }
-                            : { color: PAWFECT_THEME.colors.textCocoa },
+                            ? { backgroundColor: '#DDF6F1' }
+                            : { backgroundColor: 'rgba(255,255,255,0.92)' },
                       ]}
                     >
-                      {isDanger ? 'Dị ứng!' : isVet ? 'BS Khuyên' : 'An toàn'}
+                      <Text
+                        style={[
+                          styles.safetyTagText,
+                          isDanger
+                            ? { color: '#D93B4E' }
+                            : isVet
+                              ? { color: '#1E7B70' }
+                              : { color: QIAOMU_TOKENS.palette.inkPrimary },
+                        ]}
+                      >
+                        {isDanger ? 'Chặn dị ứng!' : isVet ? 'BS Khuyên' : 'An toàn'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.brandLabel}>{prod.brand}</Text>
+                  <Text style={styles.productName} numberOfLines={2}>
+                    {prod.name}
+                  </Text>
+
+                  {isDanger ? (
+                    <Text style={styles.dangerReason} numberOfLines={2}>
+                      Chứa {prod.safety.matchedAllergens.join(', ')}
                     </Text>
+                  ) : prod.safety.estimatedFeedingDays ? (
+                    <Text style={styles.feedDaysHint}>
+                      Đủ ăn ~{prod.safety.estimatedFeedingDays} ngày
+                    </Text>
+                  ) : null}
+
+                  <View style={styles.priceAddRow}>
+                    <Text style={styles.priceText}>
+                      {prod.effectivePriceVnd.toLocaleString('vi-VN')}đ
+                    </Text>
+                    <TactilePressable
+                      disabled={isDanger}
+                      scaleTo={0.85}
+                      haptic="light"
+                      onPress={() => addToShopCart(prod)}
+                    >
+                      <View style={[styles.plusBtn, isDanger ? styles.plusBtnDisabled : null]}>
+                        <Text style={styles.plusBtnText}>{isDanger ? '×' : '+'}</Text>
+                      </View>
+                    </TactilePressable>
                   </View>
                 </View>
-
-                <Text style={styles.brandLabel}>{prod.brand}</Text>
-                <Text style={styles.productName} numberOfLines={2}>
-                  {prod.name}
-                </Text>
-
-                {isDanger ? (
-                  <Text style={styles.dangerReason} numberOfLines={2}>
-                    Chứa {prod.safety.matchedAllergens.join(', ')}
-                  </Text>
-                ) : prod.safety.estimatedFeedingDays ? (
-                  <Text style={styles.feedDaysHint}>
-                    Đủ ăn ~{prod.safety.estimatedFeedingDays} ngày
-                  </Text>
-                ) : null}
-
-                <View style={styles.priceAddRow}>
-                  <Text style={styles.priceText}>
-                    {prod.effectivePriceVnd.toLocaleString('vi-VN')}đ
-                  </Text>
-                  <Pressable
-                    disabled={isDanger}
-                    onPress={() => {
-                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      addToShopCart(prod);
-                    }}
-                    style={[styles.plusBtn, isDanger ? styles.plusBtnDisabled : null]}
-                  >
-                    <Text style={styles.plusBtnText}>{isDanger ? '×' : '+'}</Text>
-                  </Pressable>
-                </View>
-              </View>
+              </StaggerReveal>
             );
           })}
         </View>
       </ScrollView>
 
-      {/* THANH NỔI XEM GIỎ HÀNG KHI CÓ MÓN ĐÃ CHỌN */}
+      {/* THANH NỔI GIỎ HÀNG ROLLING NUMBER */}
       {totalCartItems > 0 && !showCartSheet && (
-        <Pressable
+        <TactilePressable
+          scaleTo={0.97}
+          haptic="selection"
           onPress={() => setShowCartSheet(true)}
           style={styles.floatingCheckoutBar}
         >
-          <Text style={styles.floatingCheckoutLeft}>
-            {totalCartItems} món • {pricing.totalVnd.toLocaleString('vi-VN')}đ
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={styles.floatingCheckoutLeft}>{totalCartItems} món • </Text>
+            <AnimatedCoinCounter
+              value={pricing.totalVnd}
+              suffix="đ"
+              textStyle={styles.floatingCheckoutLeft}
+            />
+          </View>
           <Text style={styles.floatingCheckoutRight}>Thanh toán →</Text>
-        </Pressable>
+        </TactilePressable>
       )}
 
-      {/* NGĂN KÉO GIỎ HÀNG & ĐỊA CHỈ GIAO HÀNG ĐÃ LƯU (BOTTOM SHEET MODAL) */}
+      {/* BOTTOM SHEET GIỎ HÀNG */}
       <Modal
         visible={showCartSheet}
         animationType="slide"
@@ -306,7 +373,6 @@ export default function SmartPetShopGridTab() {
               </Text>
             ) : (
               <>
-                {/* Chọn Nhận lúc đón bé Spa (-5%) hoặc Giao về Địa chỉ đã lưu */}
                 <View style={styles.fulfillmentSwitch}>
                   <Pressable
                     onPress={() => setFulfillmentMode(OrderFulfillmentType.SPA_PICKUP_BUNDLE)}
@@ -381,7 +447,8 @@ export default function SmartPetShopGridTab() {
                   <Pressable onPress={clearShopCart} style={styles.clearBtn}>
                     <Text style={styles.clearBtnText}>Xóa giỏ</Text>
                   </Pressable>
-                  <Pressable
+                  <TactilePressable
+                    haptic="medium"
                     onPress={async () => {
                       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                       const { orderCode, earnedCoins } = await placeShopOrderAndRefillBowl();
@@ -392,7 +459,7 @@ export default function SmartPetShopGridTab() {
                     style={styles.confirmOrderBtn}
                   >
                     <Text style={styles.confirmOrderText}>Xác nhận đặt hàng</Text>
-                  </Pressable>
+                  </TactilePressable>
                 </View>
               </>
             )}
@@ -406,90 +473,109 @@ export default function SmartPetShopGridTab() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFBF6',
+    backgroundColor: QIAOMU_TOKENS.palette.canvasWarm,
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 140,
-    gap: 14,
+    paddingBottom: 144,
+    gap: 13,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
+  },
+  eyebrow: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.0,
+    color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   pageTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 23,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     letterSpacing: -0.4,
-  },
-  pageSub: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: PAWFECT_THEME.colors.textLatte,
   },
   cartHeaderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FFF5D6',
+    backgroundColor: '#FFF4D4',
     paddingHorizontal: 13,
     height: 38,
     borderRadius: 19,
+    borderWidth: 1,
+    borderColor: '#FCE3A4',
   },
   cartHeaderText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 12.5,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
-  searchBar: {
-    height: 46,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EFE3D7',
-    paddingHorizontal: 15,
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: PAWFECT_THEME.colors.textCocoa,
-  },
-  pantryBanner: {
+  pantryStudioBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
-    backgroundColor: '#FFF7E2',
-    borderRadius: 22,
-    padding: 13,
+    gap: 12,
+    backgroundColor: '#FFF6E6',
+    borderRadius: 24,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#F6E3C4',
   },
-  pantryIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: '#FFEBB8',
-    alignItems: 'center',
-    justifyContent: 'center',
+  pantry3dArt: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  pantryEyebrow: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    color: '#B5780A',
   },
   pantryTitle: {
-    fontSize: 12.5,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 13.5,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   pantrySub: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   refillBtn: {
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     paddingHorizontal: 13,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 16,
   },
   refillBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '900',
+  },
+  searchBar: {
+    height: 45,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
+    paddingHorizontal: 15,
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   toastPill: {
     backgroundColor: '#E5F8F5',
@@ -497,6 +583,7 @@ const styles = StyleSheet.create({
     padding: 11,
   },
   toastText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
     fontWeight: '800',
     color: '#1E7B70',
@@ -508,29 +595,37 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 12,
   },
-  productTile: {
+  productTileWrap: {
     width: '48.2%',
+  },
+  productTile: {
+    flex: 1,
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 12,
+    padding: 11,
     borderWidth: 1.5,
-    borderColor: '#F3E8DD',
+    borderColor: '#EFE4D8',
     justifyContent: 'space-between',
   },
   tileVet: {
-    borderColor: '#AEE8DF',
+    borderColor: '#9CE3D8',
   },
   tileDanger: {
     borderColor: '#FFC2C9',
     backgroundColor: '#FFF8F9',
   },
   productArtBox: {
-    height: 102,
+    height: 112,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
     marginBottom: 8,
+    overflow: 'hidden',
+  },
+  productStudioImg: {
+    width: 170,
+    height: 112,
   },
   safetyTagFloating: {
     position: 'absolute',
@@ -541,29 +636,34 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   safetyTagText: {
-    fontSize: 10,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 9.5,
     fontWeight: '900',
   },
   brandLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 10,
+    fontWeight: '800',
     color: '#A68F7E',
     textTransform: 'uppercase',
   },
   productName: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 13,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     lineHeight: 17,
     marginTop: 2,
   },
   feedDaysHint: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#238C80',
     marginTop: 4,
   },
   dangerReason: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11,
     fontWeight: '800',
     color: '#D93B4E',
@@ -576,15 +676,16 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   priceText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 14,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   plusBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    width: 33,
+    height: 33,
+    borderRadius: 17,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -593,8 +694,8 @@ const styles = StyleSheet.create({
   },
   plusBtnText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 19,
+    fontWeight: '900',
     marginTop: -1,
   },
   floatingCheckoutBar: {
@@ -604,30 +705,32 @@ const styles = StyleSheet.create({
     bottom: 98,
     height: 52,
     borderRadius: 26,
-    backgroundColor: PAWFECT_THEME.colors.textCocoa,
+    backgroundColor: '#2E2118',
     paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    shadowColor: '#4A3728',
-    shadowOffset: { width: 0, height: 8 },
+    shadowColor: '#2E2118',
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.25,
     shadowRadius: 16,
     elevation: 8,
   },
   floatingCheckoutLeft: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   floatingCheckoutRight: {
-    color: '#FFC857',
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    color: '#FFD470',
     fontSize: 13.5,
     fontWeight: '900',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(54, 38, 27, 0.36)',
+    backgroundColor: 'rgba(46, 33, 24, 0.40)',
     justifyContent: 'flex-end',
   },
   bottomSheet: {
@@ -651,18 +754,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sheetTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 18,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   closeText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 13.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   emptyCartText: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 13,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     textAlign: 'center',
     paddingVertical: 24,
   },
@@ -680,16 +786,18 @@ const styles = StyleSheet.create({
   },
   fulfillTabActive: {
     backgroundColor: '#FFF5F1',
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
   },
   fulfillTabTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 12,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   fulfillTabSub: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 10.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 2,
   },
   savedAddressBox: {
@@ -698,13 +806,15 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   savedAddrLabel: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
     fontWeight: '800',
     color: '#1E7B70',
   },
   savedAddrText: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11.5,
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginTop: 2,
   },
   cartItemRow: {
@@ -717,14 +827,16 @@ const styles = StyleSheet.create({
   },
   cartItemName: {
     flex: 1,
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 13,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   cartItemPrice: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 13,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   summaryBlock: {
     gap: 6,
@@ -735,19 +847,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sumKey: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 12.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   sumVal: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12.5,
     fontWeight: '800',
   },
   sumTotalKey: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 15,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   sumTotalVal: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 18,
     fontWeight: '900',
     color: PAWFECT_THEME.colors.primaryPeachHover,
@@ -765,21 +881,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   clearBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 13,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   confirmOrderBtn: {
     flex: 1,
     height: 48,
     borderRadius: 24,
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   confirmOrderText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '900',
   },
 });

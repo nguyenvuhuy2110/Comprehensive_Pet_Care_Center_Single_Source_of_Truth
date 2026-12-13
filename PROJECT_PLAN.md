@@ -394,7 +394,7 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 | 29 | **Sân khấu Thú cưng 3D Đất Sét Tương tác Thời gian thực (`Three.js` + `expo-gl`)** — Cún Poodle 3D, Mèo Anh 3D, Corgi 3D có mắt bóng phản sáng, thở & vẫy đuôi, gắn phụ kiện Vương miện / Nơ hồng 3D thật | Đợt 9 | [x] |
 | 30 | **Hệ thống 6 Cử chỉ & Cảm biến Vật lý 3D trên iPhone:** Nghiêng máy Gyroscope nhìn theo & ánh kim Hologram thẻ Pet ID, Lắc máy gọi ăn, Búng bánh thưởng/bóng len 3D, Xoa đầu / Nhấn giữ phơi bụng hồng rung Purr Haptics / Chạm đúp High-Five / Pinch Zoom & Xoay 360° | Đợt 9 | [x] |
 | 31 | **Phòng Tắm Xà Phòng 3D Tương Tác (`Interactive 3D Spa Bath`)** — Tự tay chà bông tắm tạo bọt 3D trắng xóa, xả vòi sen & sấy lấp lánh trên Live Spa Tracker | Đợt 9 & 10 | [x] |
-| 32 | **Đại tu đồng bộ toàn bộ màn hình Mobile (`v1.2.0`) & Web Quản trị iPad/Chuỗi (`v2.0.0`)** lên chuẩn UI/UX Pro Max + WebGL 3D Mascot Stage | Đợt 10 & 11 | [ ] |
+| 32 | **Đại tu đồng bộ toàn bộ màn hình Mobile (`Qiaomu UI` + `Animate UI` + Nhân vật hoạt hình 3D Pixar đa tư thế) & Web Quản trị 4 Cổng Cô lập (`v2.0.0`)** | Đợt 10 → 12 | [x] |
 
 ---
 
@@ -455,8 +455,9 @@ Ngay từ **Đợt 1**, Database Schema phải được thiết kế bao quát �
 
 ---
 
-### ĐỢT 12 (`v2.0.0`) — Chuẩn Hóa Mỹ Thuật Cao Cấp Toàn Hệ Thống & Kiểm Thử Bảo Mật E2E
-* **Nhánh Git:** `feat/release-v2-pro-max`
-* **Hạng mục công việc:**
-  - [ ] Hoàn thiện đồng bộ mỹ thuật Vector & Claymorphism trên toàn bộ các trang con của 4 cổng Web và Mobile App.
-  - [ ] Bộ kiểm thử tự động E2E cho Google Auth, Lưu hồ sơ/địa chỉ khách, Chặn vượt quyền RBAC 4 cổng, Khóa dữ liệu chi nhánh & Che SĐT khách; gắn tag chính thức **`v2.0.0`**.
+### ĐỢT 12 (`v2.0.0`) — Đại Tu Mỹ Thuật "Qiaomu UI + Animate UI" & Sân Khấu Hoạt Hình 3D Pixar Đa Tư Thế Toàn Hệ Thống
+* **Nhánh Git:** `feat/qiaomu-animate-ui-v2`
+* **Hạng mục công việc (Đã hoàn thành `v2.0.0`):**
+  - [x] **Qiaomu UI ("Anti-AI-Slop") & Animate UI 60fps Motion Primitives (`AnimateUiPrimitives.tsx`):** Nạp bộ font chữ bo tròn `Nunito` (`@expo-google-fonts/nunito`), thanh tab trượt lò xo `AnimatedSegmentedTabs`, phản hồi nảy xúc giác `TactilePressable`, bộ đếm số lăn `AnimatedCoinCounter`, nhịp điệu Bento bất đối xứng + Dynamic Island Live Spa và loại bỏ 100% Emoji thô trên toàn bộ các màn hình Mobile (`index`, `booking`, `shop`, `vet-care`, `loyalty`, `pets`, `login`, `profile`).
+  - [x] **Sân khấu Thú cưng Hoạt hình 3D Pixar Đa Tư Thế (`FullBleedPetSanctuary.tsx`):** Kết xuất lông tơ & đôi mắt long lanh chuẩn phim hoạt hình Disney/Pixar cho cún Mochi (tư thế ngồi tắm nắng & tư thế lăn ngửa phơi bụng cười tít mắt khi nhấn giữ gãi bụng Purr Haptics) và mèo Anh Bơ thắt nơ bạc hà, kèm hiệu ứng ném bánh thưởng bay vòng cung 3D, hạt bụi nắng lơ lửng và nghiêng 3D Gyroscope Parallax.
+  - [x] Bộ kiểm thử tự động E2E (`14/14` pass) cho Google Auth, Lưu hồ sơ/địa chỉ khách, Chặn vượt quyền RBAC 4 cổng, Khóa dữ liệu chi nhánh & Che SĐT khách; gắn tag chính thức **`v2.0.0`**.

@@ -9,8 +9,12 @@ import {
   View,
 } from 'react-native';
 import { PAWFECT_THEME, PetSpecies } from '@pawfect/shared';
-import { ChubbyCard } from '@/components/pawfect/ChubbyCard';
-import { JellyPawButton } from '@/components/pawfect/JellyPawButton';
+import {
+  AnimatedSegmentedTabs,
+  QIAOMU_TOKENS,
+  StaggerReveal,
+  TactilePressable,
+} from '@/components/pawfect/AnimateUiPrimitives';
 import { PetBubbleSwitcher } from '@/components/pawfect/PetBubbleSwitcher';
 import { PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { PetIdFlipCard3D } from '@/components/pawfect/PetIdFlipCard3D';
@@ -46,69 +50,70 @@ export default function MyPetsTab() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.headerRow}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <PetVectorIcon
-              name="pet-id-collar"
-              size={25}
-              color={PAWFECT_THEME.colors.textCocoa}
-              secondaryColor={PAWFECT_THEME.colors.primaryPeachPaw}
-            />
-            <Text style={styles.pageTitle}>Hồ Sơ Căn Cước Hologram</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <View style={styles.headerIconCircle}>
+              <PetVectorIcon
+                name="pet-id-collar"
+                size={23}
+                color={QIAOMU_TOKENS.palette.inkPrimary}
+                secondaryColor={QIAOMU_TOKENS.palette.coralPrimary}
+              />
+            </View>
+            <View>
+              <Text style={styles.eyebrow}>HỒ SƠ ĐỊNH DANH 3D</Text>
+              <Text style={styles.pageTitle}>Căn Cước Hologram</Text>
+            </View>
           </View>
-          <Pressable
+          <TactilePressable
+            scaleTo={0.93}
+            haptic="selection"
             onPress={() => setShowAddModal((v) => !v)}
             style={styles.addBtn}
           >
-            <Text style={styles.addBtnText}>{showAddModal ? 'Đóng' : '+ Thêm bé mới'}</Text>
-          </Pressable>
+            <Text style={styles.addBtnText}>{showAddModal ? 'Đóng' : '+ Thêm bé'}</Text>
+          </TactilePressable>
         </View>
 
         <PetBubbleSwitcher pets={pets} selectedPetId={selectedPet.id} onSelect={selectPet} />
 
-        {/* FORM THÊM BÉ CƯNG MỚI + NÚT ÂM THANH GỌI BOSS NHÌN CAMERA */}
+        {/* FORM THÊM BÉ CƯNG MỚI */}
         {showAddModal && (
-          <ChubbyCard backgroundColor={PAWFECT_THEME.colors.backgroundSoftApricot}>
-            <Text style={styles.cardTitle}>✨ Tạo Thẻ Căn Cước Cho Bé Mới</Text>
+          <StaggerReveal index={0} style={[styles.cleanCard, { backgroundColor: '#FFF6EE' }]}>
+            <Text style={styles.cardTitle}>Tạo Thẻ Căn Cước Cho Bé Mới</Text>
             <Text style={styles.helperText}>
-              Mẹo nhỏ: Bấm âm thanh dưới đây lúc chụp ảnh để bé vểnh tai nhìn thẳng vào camera nhé!
+              Bấm âm thanh gọi Boss dưới đây lúc chụp ảnh để bé vểnh tai nhìn thẳng camera nhé!
             </Text>
             <View style={{ marginVertical: 10 }}>
               <PetSoundboardPanel compact />
             </View>
 
-            <View style={styles.speciesToggle}>
-              <Pressable
-                onPress={() => setNewPetSpecies(PetSpecies.DOG)}
-                style={[
-                  styles.speciesOption,
-                  newPetSpecies === PetSpecies.DOG ? styles.speciesActive : undefined,
-                ]}
-              >
-                <Text style={styles.speciesText}>🐶 Bé Cún</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setNewPetSpecies(PetSpecies.CAT)}
-                style={[
-                  styles.speciesOption,
-                  newPetSpecies === PetSpecies.CAT ? styles.speciesActive : undefined,
-                ]}
-              >
-                <Text style={styles.speciesText}>🐱 Bé Mèo</Text>
-              </Pressable>
-            </View>
+            <AnimatedSegmentedTabs
+              options={[
+                { key: PetSpecies.DOG, label: 'Bé Cún' },
+                { key: PetSpecies.CAT, label: 'Bé Mèo' },
+              ]}
+              value={newPetSpecies}
+              onChange={setNewPetSpecies}
+              style={{ marginBottom: 10 }}
+            />
 
             <TextInput
               value={newPetName}
               onChangeText={setNewPetName}
               placeholder="Tên gọi ở nhà của bé (VD: Pudding)"
+              placeholderTextColor="#B29B8A"
               style={styles.input}
             />
             <TextInput
               value={newPetBreed}
               onChangeText={setNewPetBreed}
               placeholder="Giống loài (VD: Corgi, Ragdoll...)"
+              placeholderTextColor="#B29B8A"
               style={styles.input}
             />
             <TextInput
@@ -116,12 +121,12 @@ export default function MyPetsTab() {
               onChangeText={setNewPetWeight}
               keyboardType="decimal-pad"
               placeholder="Cân nặng hiện tại (kg)"
+              placeholderTextColor="#B29B8A"
               style={styles.input}
             />
 
-            <JellyPawButton
-              emoji="🪪"
-              label="Tạo Hồ Sơ & Sinh Mã Vòng Cổ QR"
+            <TactilePressable
+              haptic="medium"
               onPress={async () => {
                 if (!newPetName.trim()) return;
                 await createNewPet({
@@ -134,16 +139,21 @@ export default function MyPetsTab() {
                 setNewPetBreed('');
                 setShowAddModal(false);
               }}
-            />
-          </ChubbyCard>
+              style={styles.primaryBtn}
+            >
+              <Text style={styles.primaryBtnText}>Tạo Hồ Sơ &amp; Sinh Mã Vòng Cổ QR</Text>
+            </TactilePressable>
+          </StaggerReveal>
         )}
 
-        {/* THẺ CĂN CƯỚC PET ID LẬT 3D 2 MẶT */}
-        <PetIdFlipCard3D pet={selectedPet} />
+        {/* THẺ CĂN CƯỚC PET ID LẬT 3D 2 MẶT HOLOGRAM */}
+        <StaggerReveal index={1}>
+          <PetIdFlipCard3D pet={selectedPet} />
+        </StaggerReveal>
 
         {/* BIỂU ĐỒ TĂNG TRƯỞNG CÂN NẶNG */}
-        <ChubbyCard>
-          <Text style={styles.cardTitle}>📈 Biểu đồ cân nặng của {selectedPet.name}</Text>
+        <StaggerReveal index={2} style={styles.cleanCard}>
+          <Text style={styles.cardTitle}>Biểu đồ cân nặng của {selectedPet.name}</Text>
           <View style={styles.chartRow}>
             {selectedPet.weightLogs.map((log) => {
               const barHeight = Math.max(24, Math.round((log.weightKg / maxWeight) * 84));
@@ -168,6 +178,7 @@ export default function MyPetsTab() {
               onChangeText={setNewWeightText}
               keyboardType="decimal-pad"
               placeholder="Nhập số kg mới (VD: 4.1)"
+              placeholderTextColor="#B29B8A"
               style={[styles.input, { flex: 1, marginBottom: 0 }]}
             />
             <Pressable
@@ -183,23 +194,24 @@ export default function MyPetsTab() {
               <Text style={styles.smallActionText}>+ Lưu kg</Text>
             </Pressable>
           </View>
-        </ChubbyCard>
+        </StaggerReveal>
 
         {/* KHAI BÁO DỊ ỨNG THỨC ĂN / THUỐC */}
-        <ChubbyCard>
-          <Text style={styles.cardTitle}>🚨 Khai báo Dị ứng (Tự động lọc ở Pet Shop)</Text>
+        <StaggerReveal index={3} style={styles.cleanCard}>
+          <Text style={styles.cardTitle}>Cảnh báo Dị ứng (Tự động lọc ở Cửa hàng)</Text>
           {selectedPet.allergies.map((al) => (
             <View key={al.id} style={styles.allergyChip}>
               <Text style={styles.allergyChipText}>
-                🚫 {al.allergenName} ({al.severity})
+                Chặn dị ứng: {al.allergenName} ({al.severity})
               </Text>
             </View>
           ))}
-          <View style={[styles.inlineForm, { marginTop: 8 }]}>
+          <View style={[styles.inlineForm, { marginTop: 10 }]}>
             <TextInput
               value={newAllergyText}
               onChangeText={setNewAllergyText}
               placeholder="VD: Thịt bò, Hải sản, Phấn hoa..."
+              placeholderTextColor="#B29B8A"
               style={[styles.input, { flex: 1, marginBottom: 0 }]}
             />
             <Pressable
@@ -209,25 +221,25 @@ export default function MyPetsTab() {
                   setNewAllergyText('');
                 }
               }}
-              style={[styles.smallActionBtn, { backgroundColor: PAWFECT_THEME.colors.dangerBerryNose }]}
+              style={[styles.smallActionBtn, { backgroundColor: '#E0485C' }]}
             >
               <Text style={styles.smallActionText}>+ Cảnh báo</Text>
             </Pressable>
           </View>
-        </ChubbyCard>
+        </StaggerReveal>
 
-        {/* CHẾ ĐỘ "BA MẸ CÙNG CHĂM" (ĐỒNG SỞ HỮU GIA ĐÌNH) */}
-        <ChubbyCard>
-          <Text style={styles.cardTitle}>👨‍👩‍👧 Chế độ &quot;Ba Mẹ Cùng Chăm&quot;</Text>
+        {/* ĐỒNG SỞ HỮU GIA ĐÌNH "BA MẸ CÙNG CHĂM" */}
+        <StaggerReveal index={4} style={styles.cleanCard}>
+          <Text style={styles.cardTitle}>Đồng sở hữu &quot;Ba Mẹ Cùng Chăm&quot;</Text>
           <Text style={styles.helperText}>
-            Mời vợ/chồng hoặc người nhà cùng nhận thông báo Live Spa, dùng chung Sổ tắm QR và tránh
-            cho bé uống thuốc trùng 2 lần!
+            Mời người nhà cùng nhận thông báo Live Spa, dùng chung Sổ tắm QR và chống cho bé uống
+            thuốc trùng 2 lần.
           </Text>
 
           {selectedPet.coOwners.map((co) => (
             <View key={co.id} style={styles.coOwnerItem}>
               <Text style={styles.coOwnerText}>
-                💗 {co.relationLabel}: {co.memberName || `Mã mời ${co.inviteCode}`}
+                • {co.relationLabel}: {co.memberName || `Mã mời ${co.inviteCode}`}
               </Text>
             </View>
           ))}
@@ -237,6 +249,7 @@ export default function MyPetsTab() {
               value={relationLabel}
               onChangeText={setRelationLabel}
               placeholder="Danh xưng (Ba, Mẹ, Chị Hai)"
+              placeholderTextColor="#B29B8A"
               style={[styles.input, { flex: 1, marginBottom: 0 }]}
             />
             <Pressable
@@ -256,7 +269,7 @@ export default function MyPetsTab() {
           {generatedInvite && (
             <View style={styles.inviteBox}>
               <Text style={styles.inviteCodeLabel}>
-                💌 Gửi mã này cho người thân nhập vào App: {generatedInvite}
+                Mã mời gia đình của bé: {generatedInvite}
               </Text>
             </View>
           )}
@@ -266,6 +279,7 @@ export default function MyPetsTab() {
               value={joinCodeInput}
               onChangeText={setJoinCodeInput}
               placeholder="Hoặc nhập mã mời từ người thân..."
+              placeholderTextColor="#B29B8A"
               style={[styles.input, { flex: 1, marginBottom: 0 }]}
             />
             <Pressable
@@ -277,7 +291,7 @@ export default function MyPetsTab() {
               }}
               style={[
                 styles.smallActionBtn,
-                { backgroundColor: PAWFECT_THEME.colors.secondaryMintBubble },
+                { backgroundColor: QIAOMU_TOKENS.palette.mintAccent },
               ]}
             >
               <Text style={styles.smallActionText}>Tham gia</Text>
@@ -285,7 +299,7 @@ export default function MyPetsTab() {
           </View>
 
           {joinStatus && <Text style={styles.joinFeedback}>{joinStatus}</Text>}
-        </ChubbyCard>
+        </StaggerReveal>
       </ScrollView>
     </SafeAreaView>
   );
@@ -294,106 +308,135 @@ export default function MyPetsTab() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: PAWFECT_THEME.colors.backgroundCream,
+    backgroundColor: QIAOMU_TOKENS.palette.canvasWarm,
   },
   content: {
-    padding: 18,
-    paddingBottom: 112,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 118,
     gap: 14,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: '#FFEBE5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eyebrow: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.0,
+    color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   pageTitle: {
-    fontSize: 20,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 22,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
+    letterSpacing: -0.3,
   },
   addBtn: {
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: PAWFECT_THEME.radii.pill,
+    paddingVertical: 9,
+    borderRadius: 99,
   },
   addBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '900',
+  },
+  cleanCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 26,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
+    shadowColor: '#B88967',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 2,
   },
   cardTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 16,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginBottom: 6,
   },
   helperText: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 12,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     lineHeight: 18,
   },
-  speciesToggle: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 10,
-  },
-  speciesOption: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 10,
-    borderRadius: 14,
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: PAWFECT_THEME.colors.borderBiscuit,
-  },
-  speciesActive: {
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachSoft,
-  },
-  speciesText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
-  },
   input: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    backgroundColor: '#FFFBF7',
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: PAWFECT_THEME.colors.borderBiscuit,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderColor: '#EFE4D8',
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 13,
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginBottom: 10,
+  },
+  primaryBtn: {
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '900',
   },
   chartRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-around',
     paddingVertical: 12,
-    backgroundColor: PAWFECT_THEME.colors.backgroundCream,
-    borderRadius: 16,
+    backgroundColor: '#FFFBF7',
+    borderRadius: 18,
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
   },
   barCol: {
     alignItems: 'center',
     gap: 4,
   },
   barValue: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   barFill: {
     width: 34,
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
-    backgroundColor: PAWFECT_THEME.colors.secondaryMintBubble,
+    backgroundColor: QIAOMU_TOKENS.palette.mintAccent,
   },
   barDate: {
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 10,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     fontWeight: '700',
   },
   inlineForm: {
@@ -402,54 +445,61 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   smallActionBtn: {
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 14,
+    paddingVertical: 12,
+    borderRadius: 15,
   },
   smallActionText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   allergyChip: {
-    backgroundColor: PAWFECT_THEME.colors.dangerBerrySoft,
+    backgroundColor: '#FFE8EC',
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
+    paddingVertical: 8,
+    borderRadius: 13,
     marginTop: 6,
   },
   allergyChipText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.dangerBerryNose,
+    color: '#D93B4E',
   },
   coOwnerItem: {
-    backgroundColor: PAWFECT_THEME.colors.backgroundCream,
-    padding: 10,
-    borderRadius: 12,
+    backgroundColor: '#FFFBF7',
+    padding: 11,
+    borderRadius: 14,
     marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
   },
   coOwnerText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
-    fontWeight: '700',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '800',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   inviteBox: {
     marginTop: 10,
-    backgroundColor: PAWFECT_THEME.colors.accentButterSoft,
-    padding: 10,
-    borderRadius: 12,
+    backgroundColor: '#FFF6DC',
+    padding: 11,
+    borderRadius: 14,
   },
   inviteCodeLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   joinFeedback: {
     marginTop: 8,
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.secondaryMintDark,
+    color: '#1E7B70',
   },
 });

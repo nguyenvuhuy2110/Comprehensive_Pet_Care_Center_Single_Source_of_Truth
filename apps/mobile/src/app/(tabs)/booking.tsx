@@ -11,6 +11,13 @@ import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { computeSpaQuoteForPet, PAWFECT_THEME } from '@pawfect/shared';
+import {
+  AnimatedCoinCounter,
+  AnimatedSegmentedTabs,
+  QIAOMU_TOKENS,
+  StaggerReveal,
+  TactilePressable,
+} from '@/components/pawfect/AnimateUiPrimitives';
 import { BoneAndPawConfetti } from '@/components/pawfect/BoneAndPawConfetti';
 import { PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { PetBubbleSwitcher } from '@/components/pawfect/PetBubbleSwitcher';
@@ -38,16 +45,12 @@ const TIME_SLOTS = [
 ];
 
 const GROOMER_OPTIONS = [
-  { name: 'Master Groomer Lê Ngọc Mai', rating: '4.98', badge: 'Chuyên Poodle & Mèo' },
+  { name: 'Master Groomer Lê Ngọc Mai', rating: '4.98', badge: 'Chuyên Poodle & Mèo Anh' },
   { name: 'Senior Stylist Minh Khôi', rating: '4.94', badge: 'Tỉa kéo tay Hàn Quốc' },
 ];
 
-/**
- * Màn Hình Đặt Lịch Spa Chuẩn Wizard 3 Bước (Không còn cuộn form dài lê thê):
- * - Bước 1: Chọn Bé & Gói Tắm (Tự tính giá theo cân nặng & độ dài lông)
- * - Bước 2: Chọn Mẫu Lông & Khung Giờ (Tự áp dụng Happy Hour -15%)
- * - Bước 3: Tóm Tắt Minh Bạch & Xác Nhận Đặt Lịch
- */
+type WizardStepKey = 'step1' | 'step2' | 'step3';
+
 export default function SpaBookingWizardTab() {
   const router = useRouter();
   const {
@@ -60,7 +63,7 @@ export default function SpaBookingWizardTab() {
     bookNewSpaSession,
   } = usePawfectMobile();
 
-  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
+  const [wizardStep, setWizardStep] = useState<WizardStepKey>('step1');
   const [branchId, setBranchId] = useState(BRANCH_OPTIONS[0].id);
   const [serviceId, setServiceId] = useState(spaServices[1]?.id || spaServices[0].id);
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(
@@ -87,11 +90,6 @@ export default function SpaBookingWizardTab() {
   const finalPriceVnd = payWithComboStamp ? 0 : quote.quotedPriceVnd - discountVnd;
   const matchingStyles = lookbookStyles.filter((st) => st.species === selectedPet.species);
 
-  function goStep(step: 1 | 2 | 3) {
-    void Haptics.selectionAsync();
-    setWizardStep(step);
-  }
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <BoneAndPawConfetti triggerKey={confettiKey} />
@@ -100,55 +98,36 @@ export default function SpaBookingWizardTab() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {/* Header thoáng gọn + Thanh bước 1 - 2 - 3 */}
+        {/* Qiaomu Editorial Header + Dynamic Price Pill */}
         <View style={styles.headerTop}>
-          <View>
-            <Text style={styles.pageTitle}>Đặt lịch Spa</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.eyebrow}>SPA &amp; GROOMING BOUTIQUE</Text>
+            <Text style={styles.pageTitle}>Đặt lịch chăm sóc</Text>
             <Text style={styles.pageSub}>
-              Báo giá tự động theo cân nặng của {selectedPet.name} ({selectedPet.weightKg} kg)
+              Tự tính theo cân nặng của {selectedPet.name} ({selectedPet.weightKg} kg)
             </Text>
           </View>
           <Image
             source={require('../../../assets/pet-spa-bath-3d.png')}
             style={styles.miniBathThumb}
-            contentFit="contain"
+            contentFit="cover"
           />
         </View>
 
-        {/* Stepper 3 bước tròn sạch sẽ */}
-        <View style={styles.stepperBar}>
-          {[
-            { step: 1 as const, label: '1. Gói tắm' },
-            { step: 2 as const, label: '2. Mẫu & Giờ' },
-            { step: 3 as const, label: '3. Xác nhận' },
-          ].map((item) => {
-            const active = wizardStep === item.step;
-            const passed = wizardStep > item.step;
-            return (
-              <Pressable
-                key={item.step}
-                onPress={() => goStep(item.step)}
-                style={[
-                  styles.stepPill,
-                  active ? styles.stepPillActive : passed ? styles.stepPillPassed : null,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.stepPillText,
-                    active ? styles.stepPillTextActive : passed ? styles.stepPillTextPassed : null,
-                  ]}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* Animate UI Sliding Pill Stepper */}
+        <AnimatedSegmentedTabs
+          options={[
+            { key: 'step1', label: '1. Gói tắm' },
+            { key: 'step2', label: '2. Mẫu & Giờ' },
+            { key: 'step3', label: '3. Xác nhận' },
+          ]}
+          value={wizardStep}
+          onChange={setWizardStep}
+        />
 
         {/* BƯỚC 1: CHỌN BÉ, CƠ SỞ & GÓI SPA */}
-        {wizardStep === 1 && (
-          <View style={styles.stepSection}>
+        {wizardStep === 'step1' && (
+          <StaggerReveal index={0} style={styles.stepSection}>
             <PetBubbleSwitcher pets={pets} selectedPetId={selectedPet.id} onSelect={selectPet} />
 
             <Text style={styles.sectionLabel}>Cơ sở phục vụ</Text>
@@ -156,24 +135,24 @@ export default function SpaBookingWizardTab() {
               {BRANCH_OPTIONS.map((b) => {
                 const active = b.id === branchId;
                 return (
-                  <Pressable
+                  <TactilePressable
                     key={b.id}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setBranchId(b.id);
-                    }}
-                    style={[styles.branchCard, active ? styles.cardSelected : null]}
+                    haptic="selection"
+                    onPress={() => setBranchId(b.id)}
+                    style={{ flex: 1 }}
                   >
-                    <Text style={styles.branchTitle}>{b.name}</Text>
-                    <Text style={styles.branchAddr} numberOfLines={1}>
-                      {b.address}
-                    </Text>
-                  </Pressable>
+                    <View style={[styles.branchCard, active ? styles.cardSelected : null]}>
+                      <Text style={styles.branchTitle}>{b.name}</Text>
+                      <Text style={styles.branchAddr} numberOfLines={1}>
+                        {b.address}
+                      </Text>
+                    </View>
+                  </TactilePressable>
                 );
               })}
             </View>
 
-            <Text style={styles.sectionLabel}>Chọn gói chăm sóc</Text>
+            <Text style={styles.sectionLabel}>Chọn gói chăm sóc thảo dược</Text>
             <View style={styles.listGap}>
               {spaServices.map((srv) => {
                 const active = srv.id === serviceId;
@@ -184,45 +163,49 @@ export default function SpaBookingWizardTab() {
                   service: srv,
                 });
                 return (
-                  <Pressable
+                  <TactilePressable
                     key={srv.id}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setServiceId(srv.id);
-                    }}
-                    style={[styles.serviceCard, active ? styles.cardSelected : null]}
+                    haptic="selection"
+                    scaleTo={0.98}
+                    onPress={() => setServiceId(srv.id)}
                   >
-                    <View style={styles.serviceIconCircle}>
-                      <PetVectorIcon
-                        name="bath-tub"
-                        size={22}
-                        color="#1E7B70"
-                        secondaryColor="#5EC2B7"
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.serviceName}>{srv.name}</Text>
-                      <Text style={styles.serviceMeta}>
-                        {q.matchedBracketLabel} • Khoảng {q.estimatedDurationMin} phút
+                    <View style={[styles.serviceCard, active ? styles.cardSelected : null]}>
+                      <View style={styles.serviceIconCircle}>
+                        <PetVectorIcon
+                          name="bath-tub"
+                          size={22}
+                          color="#1E7B70"
+                          secondaryColor="#5EC2B7"
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.serviceName}>{srv.name}</Text>
+                        <Text style={styles.serviceMeta}>
+                          {q.matchedBracketLabel} • Khoảng {q.estimatedDurationMin} phút
+                        </Text>
+                      </View>
+                      <Text style={styles.servicePrice}>
+                        {q.quotedPriceVnd.toLocaleString('vi-VN')}đ
                       </Text>
                     </View>
-                    <Text style={styles.servicePrice}>
-                      {q.quotedPriceVnd.toLocaleString('vi-VN')}đ
-                    </Text>
-                  </Pressable>
+                  </TactilePressable>
                 );
               })}
             </View>
 
-            <Pressable onPress={() => goStep(2)} style={styles.primaryNextBtn}>
-              <Text style={styles.primaryNextText}>Tiếp tục chọn mẫu lông &amp; giờ →</Text>
-            </Pressable>
-          </View>
+            <TactilePressable
+              haptic="medium"
+              onPress={() => setWizardStep('step2')}
+              style={styles.primaryNextBtn}
+            >
+              <Text style={styles.primaryNextText}>Chọn mẫu lông &amp; khung giờ →</Text>
+            </TactilePressable>
+          </StaggerReveal>
         )}
 
         {/* BƯỚC 2: MẪU LÔNG LOOKBOOK, KHUNG GIỜ HAPPY HOUR & CHUYÊN VIÊN */}
-        {wizardStep === 2 && (
-          <View style={styles.stepSection}>
+        {wizardStep === 'step2' && (
+          <StaggerReveal index={0} style={styles.stepSection}>
             {selectedPet.preferredStyleSummary && (
               <Pressable
                 onPress={() => {
@@ -242,7 +225,7 @@ export default function SpaBookingWizardTab() {
 
             {!useSavedFormula && matchingStyles.length > 0 && (
               <>
-                <Text style={styles.sectionLabel}>Mẫu lông Lookbook</Text>
+                <Text style={styles.sectionLabel}>Mẫu lông Lookbook Hàn Quốc</Text>
                 <View style={styles.branchRow}>
                   {matchingStyles.map((st) => {
                     const active = st.id === selectedStyleId;
@@ -268,21 +251,21 @@ export default function SpaBookingWizardTab() {
               {TIME_SLOTS.map((slot) => {
                 const active = slot.label === selectedSlot.label;
                 return (
-                  <Pressable
+                  <TactilePressable
                     key={slot.label}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setSelectedSlot(slot);
-                    }}
-                    style={[styles.slotChip, active ? styles.slotChipActive : null]}
+                    haptic="selection"
+                    onPress={() => setSelectedSlot(slot)}
+                    style={{ width: '31%' }}
                   >
-                    <Text style={[styles.slotTime, active ? styles.slotTimeActive : null]}>
-                      {slot.label}
-                    </Text>
-                    {slot.isHappyHour && (
-                      <Text style={styles.happyTag}>-15% Giờ vàng</Text>
-                    )}
-                  </Pressable>
+                    <View style={[styles.slotChip, active ? styles.slotChipActive : null]}>
+                      <Text style={[styles.slotTime, active ? styles.slotTimeActive : null]}>
+                        {slot.label}
+                      </Text>
+                      {slot.isHappyHour && (
+                        <Text style={styles.happyTag}>-15% Giờ vàng</Text>
+                      )}
+                    </View>
+                  </TactilePressable>
                 );
               })}
             </View>
@@ -304,26 +287,33 @@ export default function SpaBookingWizardTab() {
                       <Text style={styles.serviceName}>{g.name}</Text>
                       <Text style={styles.serviceMeta}>{g.badge}</Text>
                     </View>
-                    <Text style={styles.ratingBadge}>★ {g.rating}</Text>
+                    <View style={styles.ratingPill}>
+                      <PetVectorIcon name="star-medal" size={13} />
+                      <Text style={styles.ratingBadge}>{g.rating}</Text>
+                    </View>
                   </Pressable>
                 );
               })}
             </View>
 
             <View style={styles.wizardNavRow}>
-              <Pressable onPress={() => goStep(1)} style={styles.backStepBtn}>
-                <Text style={styles.backStepText}>← Quay lại</Text>
-              </Pressable>
-              <Pressable onPress={() => goStep(3)} style={[styles.primaryNextBtn, { flex: 1 }]}>
+              <TactilePressable onPress={() => setWizardStep('step1')} style={styles.backStepBtn}>
+                <Text style={styles.backStepText}>← Gói tắm</Text>
+              </TactilePressable>
+              <TactilePressable
+                haptic="medium"
+                onPress={() => setWizardStep('step3')}
+                style={[styles.primaryNextBtn, { flex: 1 }]}
+              >
                 <Text style={styles.primaryNextText}>Xem tóm tắt báo giá →</Text>
-              </Pressable>
+              </TactilePressable>
             </View>
-          </View>
+          </StaggerReveal>
         )}
 
-        {/* BƯỚC 3: TÓM TẮT THANH TOÁN / TRỪ LƯỢT SỔ TẮM COMBO */}
-        {wizardStep === 3 && (
-          <View style={styles.stepSection}>
+        {/* BƯỚC 3: TÓM TẮT MINH BẠCH & XÁC NHẬN */}
+        {wizardStep === 'step3' && (
+          <StaggerReveal index={0} style={styles.stepSection}>
             <View style={styles.receiptCard}>
               <Text style={styles.receiptHeader}>Phiếu Xác Nhận Lịch Hẹn</Text>
 
@@ -354,7 +344,6 @@ export default function SpaBookingWizardTab() {
 
               <View style={styles.receiptDivider} />
 
-              {/* Tùy chọn dùng 1 dấu chân trong Sổ tắm điện tử của gia đình */}
               {familyComboPass.remainingSessions > 0 && (
                 <Pressable
                   onPress={() => {
@@ -371,7 +360,7 @@ export default function SpaBookingWizardTab() {
                     <Text style={styles.comboToggleTitle}>
                       Trừ 1 lượt Sổ Tắm Gia Đình (Còn {familyComboPass.remainingSessions} lượt)
                     </Text>
-                    <Text style={styles.comboToggleSub}>Không cần thanh toán tiền mặt tại quầy</Text>
+                    <Text style={styles.comboToggleSub}>Không cần thanh toán tại quầy</Text>
                   </View>
                   <View style={[styles.radioCircle, payWithComboStamp ? styles.radioActive : null]} />
                 </Pressable>
@@ -380,7 +369,7 @@ export default function SpaBookingWizardTab() {
               {!payWithComboStamp && discountVnd > 0 && (
                 <View style={styles.receiptLine}>
                   <Text style={styles.receiptKey}>Ưu đãi Happy Hour (-15%)</Text>
-                  <Text style={[styles.receiptVal, { color: '#238C80' }]}>
+                  <Text style={[styles.receiptVal, { color: '#1E8275' }]}>
                     -{discountVnd.toLocaleString('vi-VN')}đ
                   </Text>
                 </View>
@@ -388,19 +377,24 @@ export default function SpaBookingWizardTab() {
 
               <View style={styles.receiptTotalRow}>
                 <Text style={styles.totalLabel}>Tổng thanh toán</Text>
-                <Text style={styles.totalAmount}>
-                  {payWithComboStamp
-                    ? '0đ (1 Dấu Sổ Tắm)'
-                    : `${finalPriceVnd.toLocaleString('vi-VN')}đ`}
-                </Text>
+                {payWithComboStamp ? (
+                  <Text style={styles.totalAmount}>0đ (1 Dấu Sổ Tắm)</Text>
+                ) : (
+                  <AnimatedCoinCounter
+                    value={finalPriceVnd}
+                    suffix="đ"
+                    textStyle={styles.totalAmount}
+                  />
+                )}
               </View>
             </View>
 
             <View style={styles.wizardNavRow}>
-              <Pressable onPress={() => goStep(2)} style={styles.backStepBtn}>
+              <TactilePressable onPress={() => setWizardStep('step2')} style={styles.backStepBtn}>
                 <Text style={styles.backStepText}>← Đổi giờ</Text>
-              </Pressable>
-              <Pressable
+              </TactilePressable>
+              <TactilePressable
+                haptic="medium"
                 onPress={async () => {
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   await bookNewSpaSession({
@@ -414,14 +408,14 @@ export default function SpaBookingWizardTab() {
                     groomerName,
                   });
                   setConfettiKey((k) => k + 1);
-                  setTimeout(() => router.push('/(tabs)/spa-tracker'), 700);
+                  setTimeout(() => router.push('/(tabs)/spa-tracker'), 650);
                 }}
                 style={[styles.primaryNextBtn, { flex: 1 }]}
               >
                 <Text style={styles.primaryNextText}>Hoàn tất đặt lịch Spa</Text>
-              </Pressable>
+              </TactilePressable>
             </View>
-          </View>
+          </StaggerReveal>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -431,79 +425,56 @@ export default function SpaBookingWizardTab() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFBF6',
+    backgroundColor: QIAOMU_TOKENS.palette.canvasWarm,
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 116,
-    gap: 16,
+    paddingBottom: 118,
+    gap: 15,
   },
   headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
+  },
+  eyebrow: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.0,
+    color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   pageTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 24,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     letterSpacing: -0.4,
   },
   pageSub: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 12.5,
     fontWeight: '600',
-    color: PAWFECT_THEME.colors.textLatte,
-    marginTop: 2,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
+    marginTop: 1,
   },
   miniBathThumb: {
-    width: 56,
-    height: 56,
-    borderRadius: 20,
-  },
-  stepperBar: {
-    flexDirection: 'row',
-    backgroundColor: '#F6EFE6',
-    borderRadius: 20,
-    padding: 4,
-    gap: 4,
-  },
-  stepPill: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-  stepPillActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#C5957B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-  },
-  stepPillPassed: {
-    backgroundColor: '#EAF8F5',
-  },
-  stepPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: PAWFECT_THEME.colors.textLatte,
-  },
-  stepPillTextActive: {
-    color: PAWFECT_THEME.colors.textCocoa,
-    fontWeight: '900',
-  },
-  stepPillTextPassed: {
-    color: '#238C80',
-    fontWeight: '800',
+    width: 60,
+    height: 60,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
   stepSection: {
     gap: 13,
   },
   sectionLabel: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 14,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginTop: 2,
   },
   branchRow: {
@@ -516,21 +487,23 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: '#F2E7DC',
+    borderColor: '#EFE4D8',
     gap: 3,
   },
   cardSelected: {
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
-    backgroundColor: '#FFF7F4',
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
+    backgroundColor: '#FFF6F3',
   },
   branchTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 13,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   branchAddr: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   listGap: {
     gap: 10,
@@ -543,35 +516,48 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: '#F2E7DC',
+    borderColor: '#EFE4D8',
   },
   serviceIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 16,
-    backgroundColor: '#E6F8F5',
+    backgroundColor: '#E5F8F5',
     alignItems: 'center',
     justifyContent: 'center',
   },
   serviceName: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 13.5,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   serviceMeta: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 2,
   },
   servicePrice: {
-    fontSize: 14,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 14.5,
     fontWeight: '900',
     color: PAWFECT_THEME.colors.primaryPeachHover,
   },
+  ratingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#FFF7E0',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 99,
+  },
   ratingBadge: {
-    fontSize: 12.5,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 12,
     fontWeight: '900',
-    color: '#D69412',
+    color: '#C78A0E',
   },
   formulaBanner: {
     flexDirection: 'row',
@@ -588,13 +574,15 @@ const styles = StyleSheet.create({
     borderColor: '#A982FF',
   },
   formulaTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 13,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   formulaDesc: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 2,
   },
   radioCircle: {
@@ -605,8 +593,8 @@ const styles = StyleSheet.create({
     borderColor: '#D4C3B4',
   },
   radioActive: {
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
   },
   slotsGrid: {
     flexDirection: 'row',
@@ -614,27 +602,28 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   slotChip: {
-    width: '31%',
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     paddingVertical: 11,
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#F2E7DC',
+    borderColor: '#EFE4D8',
   },
   slotChipActive: {
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
     backgroundColor: '#FFF5F1',
   },
   slotTime: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 14.5,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   slotTimeActive: {
     color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   happyTag: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 10,
     fontWeight: '800',
     color: '#C78A0E',
@@ -643,53 +632,58 @@ const styles = StyleSheet.create({
   wizardNavRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 6,
+    marginTop: 4,
   },
   backStepBtn: {
     paddingHorizontal: 18,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#F4ECE2',
+    backgroundColor: '#F3EBE2',
     alignItems: 'center',
     justifyContent: 'center',
   },
   backStepText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 13.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   primaryNextBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
-    shadowColor: '#FF8A7A',
+    shadowColor: '#FF7E6B',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
   },
   primaryNextText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 14.5,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   receiptCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 28,
     padding: 20,
     gap: 11,
-    shadowColor: '#C5957B',
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
+    shadowColor: '#B88967',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 18,
     elevation: 4,
   },
   receiptHeader: {
-    fontSize: 16,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 17,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginBottom: 4,
   },
   receiptLine: {
@@ -698,16 +692,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   receiptKey: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 12.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     fontWeight: '600',
   },
   receiptVal: {
     flex: 1,
     textAlign: 'right',
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   receiptDivider: {
     height: 1,
@@ -725,17 +721,19 @@ const styles = StyleSheet.create({
     borderColor: '#FFE59E',
   },
   comboToggleActive: {
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
     backgroundColor: '#FFF3EE',
   },
   comboToggleTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   comboToggleSub: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
   receiptTotalRow: {
     flexDirection: 'row',
@@ -744,12 +742,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   totalLabel: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 14,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   totalAmount: {
-    fontSize: 19,
+    fontFamily: QIAOMU_TOKENS.fonts.black,
+    fontSize: 20,
     fontWeight: '900',
     color: PAWFECT_THEME.colors.primaryPeachHover,
   },
