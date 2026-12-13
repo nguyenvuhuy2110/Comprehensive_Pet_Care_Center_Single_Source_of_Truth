@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
-import { PAWFECT_THEME, PetCardDto, PetSpecies } from '@pawfect/shared';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { PetCardDto, PetSpecies } from '@pawfect/shared';
+import { QIAOMU_TOKENS, TactilePressable } from './AnimateUiPrimitives';
 import { PetVectorIcon } from './PetBrandIcons';
 
 interface PetBubbleSwitcherProps {
@@ -12,7 +12,7 @@ interface PetBubbleSwitcherProps {
 }
 
 /**
- * Thanh chuyển đổi nhanh "Bé đang chọn" chuẩn Claymorphism + Biểu tượng Vector Thú cưng độc quyền
+ * Thanh chuyển thú cưng Pixar 3D Portrait Pill (Qiaomu UI + Animate UI Tactile Spring)
  */
 export function PetBubbleSwitcher({
   pets,
@@ -30,27 +30,24 @@ export function PetBubbleSwitcher({
         const hasCrown =
           (pet.equippedFrameCode || '').includes('CROWN') ||
           pet.unlockedBadges.some((b) => b.code.includes('CROWN'));
+        const portraitSource =
+          pet.species === PetSpecies.CAT
+            ? require('../../../assets/bo-pixar-happy.png')
+            : require('../../../assets/mochi-pixar-happy.png');
 
         return (
-          <Pressable
+          <TactilePressable
             key={pet.id}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              onSelect(pet.id);
-            }}
+            haptic="selection"
+            scaleTo={0.94}
+            onPress={() => onSelect(pet.id)}
           >
-            <LinearGradient
-              colors={active ? ['#FFE6DF', '#FFF4EE'] : ['#FFFFFF', '#FFFCF8']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.bubble, active ? styles.bubbleActive : undefined]}
-            >
-              <View style={[styles.avatarCircle, active ? styles.avatarActive : undefined]}>
-                <PetVectorIcon
-                  name={pet.species === PetSpecies.CAT ? 'cat-face' : 'dog-face'}
-                  size={24}
-                  color={PAWFECT_THEME.colors.textCocoa}
-                  secondaryColor={PAWFECT_THEME.colors.primaryPeachPaw}
+            <View style={[styles.pillCard, active ? styles.pillCardActive : null]}>
+              <View style={[styles.avatarRing, active ? styles.avatarRingActive : null]}>
+                <Image
+                  source={portraitSource}
+                  style={styles.avatarImg}
+                  contentFit="cover"
                 />
                 {hasCrown && (
                   <View style={styles.crownCorner}>
@@ -59,15 +56,15 @@ export function PetBubbleSwitcher({
                 )}
               </View>
               <View>
-                <Text style={[styles.petName, active ? styles.petNameActive : undefined]}>
+                <Text style={[styles.petName, active ? styles.petNameActive : null]}>
                   {pet.name}
                 </Text>
-                <Text style={styles.petWeight}>
+                <Text style={styles.petMeta}>
                   {pet.breed} • {pet.weightKg} kg
                 </Text>
               </View>
-            </LinearGradient>
-          </Pressable>
+            </View>
+          </TactilePressable>
         );
       })}
     </ScrollView>
@@ -77,54 +74,69 @@ export function PetBubbleSwitcher({
 const styles = StyleSheet.create({
   row: {
     gap: 10,
-    paddingVertical: 3,
+    paddingVertical: 2,
   },
-  bubble: {
+  pillCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    backgroundColor: '#FFFFFF',
     borderRadius: 99,
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+    paddingVertical: 6,
+    paddingLeft: 7,
+    paddingRight: 15,
     borderWidth: 1.5,
-    borderColor: '#F3E5D8',
-    shadowColor: '#C99A82',
+    borderColor: '#EFE4D8',
+    shadowColor: '#B88967',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
   },
-  bubbleActive: {
-    borderColor: PAWFECT_THEME.colors.primaryPeachPaw,
+  pillCardActive: {
+    backgroundColor: '#FFF3EE',
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
   },
-  avatarCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#FFF4E8',
+  avatarRing: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FAF1E6',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
-  avatarActive: {
-    backgroundColor: '#FFFFFF',
+  avatarRingActive: {
+    borderColor: QIAOMU_TOKENS.palette.coralPrimary,
+  },
+  avatarImg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
   },
   crownCorner: {
     position: 'absolute',
     top: -4,
-    right: -4,
+    right: -3,
+    backgroundColor: '#FFF9E6',
+    borderRadius: 8,
+    padding: 1,
   },
   petName: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 14,
-    fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    fontWeight: '900',
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   petNameActive: {
-    color: PAWFECT_THEME.colors.primaryPeachHover,
+    color: '#E65F4B',
   },
-  petWeight: {
+  petMeta: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11,
     fontWeight: '600',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
   },
 });

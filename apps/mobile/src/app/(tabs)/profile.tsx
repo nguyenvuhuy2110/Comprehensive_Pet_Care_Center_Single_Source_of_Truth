@@ -12,6 +12,12 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { evaluateMembershipTierByCoins, PAWFECT_THEME } from '@pawfect/shared';
+import {
+  AnimatedCoinCounter,
+  QIAOMU_TOKENS,
+  StaggerReveal,
+  TactilePressable,
+} from '@/components/pawfect/AnimateUiPrimitives';
 import { PawfectLogoMark, PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 import { usePawfectMobile } from '@/context/PawfectAppContext';
 
@@ -93,46 +99,62 @@ export default function CustomerProfileAndAddressesTab() {
         contentContainerStyle={styles.content}
       >
         {/* 1. THẺ THÀNH VIÊN & TRẠNG THÁI LIÊN KẾT GOOGLE */}
-        <View style={[styles.memberHeroCard, { backgroundColor: tierMeta.pastelBgHex }]}>
-          <View style={styles.memberTopRow}>
-            <PawfectLogoMark size={48} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.memberName}>{user?.fullName || 'Khách hàng'}</Text>
-              <Text style={styles.memberTier}>{tierMeta.titleVi}</Text>
-              <View style={styles.providerTagsRow}>
-                {user?.googleLinked && (
-                  <View style={styles.googleTag}>
-                    <Text style={styles.googleTagText}>✓ Đã liên kết Google</Text>
+        <StaggerReveal index={0}>
+          <View style={[styles.memberHeroCard, { backgroundColor: tierMeta.pastelBgHex }]}>
+            <View style={styles.memberTopRow}>
+              <PawfectLogoMark size={50} />
+              <View style={{ flex: 1 }}>
+                <View style={styles.nameVersionRow}>
+                  <Text style={styles.memberName}>{user?.fullName || 'Khách hàng'}</Text>
+                  <View style={styles.versionTag}>
+                    <Text style={styles.versionTagText}>v2.0 Qiaomu</Text>
                   </View>
-                )}
-                <View style={styles.coinTag}>
-                  <Text style={styles.coinTagText}>{user?.pawCoins ?? 0} Paw Coins</Text>
+                </View>
+                <Text style={styles.memberTier}>{tierMeta.titleVi}</Text>
+                <View style={styles.providerTagsRow}>
+                  {user?.googleLinked && (
+                    <View style={styles.googleTag}>
+                      <Text style={styles.googleTagText}>✓ Đã liên kết Google</Text>
+                    </View>
+                  )}
+                  <View style={styles.coinTag}>
+                    <AnimatedCoinCounter
+                      value={user?.pawCoins ?? 0}
+                      suffix=" Paw Coins"
+                      textStyle={styles.coinTagText}
+                    />
+                  </View>
                 </View>
               </View>
             </View>
-          </View>
 
-          {/* Lối tắt sang Sổ tắm Combo, Hộp quà sinh nhật & Hồ sơ các bé */}
-          <View style={styles.memberQuickLinks}>
-            <Pressable
-              onPress={() => router.push('/(tabs)/loyalty')}
-              style={styles.memberLinkBtn}
-            >
-              <PetVectorIcon name="royal-crown" size={17} />
-              <Text style={styles.memberLinkText}>
-                Sổ tắm ({familyComboPass.remainingSessions} lượt) &amp; Quà
-              </Text>
-            </Pressable>
+            <View style={styles.memberQuickLinks}>
+              <TactilePressable
+                scaleTo={0.95}
+                onPress={() => router.push('/(tabs)/loyalty')}
+                style={{ flex: 1 }}
+              >
+                <View style={styles.memberLinkBtn}>
+                  <PetVectorIcon name="royal-crown" size={17} />
+                  <Text style={styles.memberLinkText}>
+                    Sổ tắm ({familyComboPass.remainingSessions} lượt) &amp; Quà
+                  </Text>
+                </View>
+              </TactilePressable>
 
-            <Pressable
-              onPress={() => router.push('/(tabs)/pets')}
-              style={styles.memberLinkBtn}
-            >
-              <PetVectorIcon name="pet-id-collar" size={17} />
-              <Text style={styles.memberLinkText}>Hồ sơ {pets.length} bé cưng</Text>
-            </Pressable>
+              <TactilePressable
+                scaleTo={0.95}
+                onPress={() => router.push('/(tabs)/pets')}
+                style={{ flex: 1 }}
+              >
+                <View style={styles.memberLinkBtn}>
+                  <PetVectorIcon name="pet-id-collar" size={17} />
+                  <Text style={styles.memberLinkText}>Hồ sơ {pets.length} bé cưng</Text>
+                </View>
+              </TactilePressable>
+            </View>
           </View>
-        </View>
+        </StaggerReveal>
 
         {user?.needsPhoneOnboarding && (
           <View style={styles.onboardPhoneNotice}>
@@ -149,8 +171,8 @@ export default function CustomerProfileAndAddressesTab() {
           </View>
         )}
 
-        {/* 2. THÔNG TIN CÁ NHÂN & CƠ SỞ YÊU THÍCH (LƯU ĐỒNG BỘ BỀN VỮNG) */}
-        <View style={styles.sectionCard}>
+        {/* 2. THÔNG TIN CÁ NHÂN & CƠ SỞ YÊU THÍCH */}
+        <StaggerReveal index={1} style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Hồ sơ khách hàng đã lưu</Text>
 
           <Text style={styles.fieldLabel}>Họ và tên</Text>
@@ -158,6 +180,7 @@ export default function CustomerProfileAndAddressesTab() {
             value={fullName}
             onChangeText={setFullName}
             placeholder="Nhập họ tên của bạn"
+            placeholderTextColor="#B29B8A"
             style={styles.input}
           />
 
@@ -167,6 +190,7 @@ export default function CustomerProfileAndAddressesTab() {
             onChangeText={setPhone}
             keyboardType="phone-pad"
             placeholder="0912xxxxxx"
+            placeholderTextColor="#B29B8A"
             style={styles.input}
           />
 
@@ -177,6 +201,7 @@ export default function CustomerProfileAndAddressesTab() {
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="email@gmail.com"
+            placeholderTextColor="#B29B8A"
             style={styles.input}
           />
 
@@ -200,13 +225,18 @@ export default function CustomerProfileAndAddressesTab() {
             })}
           </View>
 
-          <Pressable onPress={handleSaveProfile} style={styles.saveProfileBtn}>
+          <TactilePressable
+            scaleTo={0.97}
+            haptic="medium"
+            onPress={handleSaveProfile}
+            style={styles.saveProfileBtn}
+          >
             <Text style={styles.saveProfileText}>Lưu cập nhật hồ sơ</Text>
-          </Pressable>
-        </View>
+          </TactilePressable>
+        </StaggerReveal>
 
-        {/* 3. SỔ ĐỊA CHỈ GIAO HÀNG 1 CHẠM */}
-        <View style={styles.sectionCard}>
+        {/* 3. SỔ ĐỊA CHỈ GIAO HÀNG */}
+        <StaggerReveal index={2} style={styles.sectionCard}>
           <View style={styles.rowBetween}>
             <Text style={styles.sectionTitle}>Sổ địa chỉ giao hàng ({savedAddresses.length})</Text>
             <Pressable onPress={() => setShowAddAddress((v) => !v)}>
@@ -242,17 +272,19 @@ export default function CustomerProfileAndAddressesTab() {
                 value={addrStreet}
                 onChangeText={setAddrStreet}
                 placeholder="Số nhà, tòa chung cư, tên đường, quận..."
+                placeholderTextColor="#B29B8A"
                 style={styles.input}
               />
               <TextInput
                 value={addrCity}
                 onChangeText={setAddrCity}
                 placeholder="Tỉnh / Thành phố"
+                placeholderTextColor="#B29B8A"
                 style={styles.input}
               />
-              <Pressable onPress={handleAddNewAddress} style={styles.saveProfileBtn}>
+              <TactilePressable onPress={handleAddNewAddress} style={styles.saveProfileBtn}>
                 <Text style={styles.saveProfileText}>Lưu địa chỉ &amp; đặt làm mặc định</Text>
-              </Pressable>
+              </TactilePressable>
             </View>
           )}
 
@@ -278,10 +310,10 @@ export default function CustomerProfileAndAddressesTab() {
               )}
             </View>
           ))}
-        </View>
+        </StaggerReveal>
 
         {/* 4. TÙY CHỌN NHẮC LỊCH SỨC KHỎE & ĐĂNG XUẤT AN TOÀN */}
-        <View style={styles.sectionCard}>
+        <StaggerReveal index={3} style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Cài đặt thông báo chăm sóc</Text>
 
           <View style={styles.toggleRow}>
@@ -291,7 +323,7 @@ export default function CustomerProfileAndAddressesTab() {
               onValueChange={(val) => {
                 void updateCustomerProfile({ notifySpaRealtime: val });
               }}
-              trackColor={{ false: '#E4D8CC', true: '#FF8A7A' }}
+              trackColor={{ false: '#E4D8CC', true: '#FF7E6B' }}
             />
           </View>
 
@@ -302,7 +334,7 @@ export default function CustomerProfileAndAddressesTab() {
               onValueChange={(val) => {
                 void updateCustomerProfile({ notifyMedication: val });
               }}
-              trackColor={{ false: '#E4D8CC', true: '#5EC2B7' }}
+              trackColor={{ false: '#E4D8CC', true: '#38B8A9' }}
             />
           </View>
 
@@ -313,20 +345,21 @@ export default function CustomerProfileAndAddressesTab() {
               onValueChange={(val) => {
                 void updateCustomerProfile({ notifySmartPantry: val });
               }}
-              trackColor={{ false: '#E4D8CC', true: '#FFC857' }}
+              trackColor={{ false: '#E4D8CC', true: '#F5B324' }}
             />
           </View>
-        </View>
+        </StaggerReveal>
 
-        <Pressable
+        <TactilePressable
+          scaleTo={0.97}
+          haptic="medium"
           onPress={async () => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             await logoutCustomer();
           }}
           style={styles.logoutBtn}
         >
           <Text style={styles.logoutText}>Đăng xuất an toàn khỏi thiết bị</Text>
-        </Pressable>
+        </TactilePressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -335,33 +368,55 @@ export default function CustomerProfileAndAddressesTab() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFBF6',
+    backgroundColor: QIAOMU_TOKENS.palette.canvasWarm,
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 120,
     gap: 15,
   },
   memberHeroCard: {
-    borderRadius: 28,
+    borderRadius: 30,
     padding: 18,
     gap: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.85)',
   },
   memberTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
   },
+  nameVersionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
   memberName: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 20,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
+  },
+  versionTag: {
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 99,
+  },
+  versionTagText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
+    fontSize: 10,
+    fontWeight: '800',
+    color: PAWFECT_THEME.colors.primaryPeachHover,
   },
   memberTier: {
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 12.5,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 1,
   },
   providerTagsRow: {
@@ -377,6 +432,7 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   googleTagText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11,
     fontWeight: '800',
     color: '#1E7B70',
@@ -388,6 +444,7 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   coinTagText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 11,
     fontWeight: '900',
     color: PAWFECT_THEME.colors.primaryPeachHover,
@@ -397,19 +454,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   memberLinkBtn: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#FFFFFF',
-    paddingVertical: 10,
+    paddingVertical: 10.5,
     borderRadius: 18,
   },
   memberLinkText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 11.5,
     fontWeight: '800',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   onboardPhoneNotice: {
     backgroundColor: '#FFF3E6',
@@ -419,10 +476,11 @@ const styles = StyleSheet.create({
     borderColor: '#FFD6B0',
   },
   onboardPhoneText: {
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 12,
     lineHeight: 17,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   toastBox: {
     backgroundColor: '#E5F8F5',
@@ -430,6 +488,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   toastText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12.5,
     fontWeight: '800',
     color: '#1E7B70',
@@ -440,21 +499,25 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     padding: 18,
     gap: 10,
-    shadowColor: '#C5957B',
+    borderWidth: 1,
+    borderColor: '#EFE4D8',
+    shadowColor: '#B88967',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 14,
     elevation: 2,
   },
   sectionTitle: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 16,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   fieldLabel: {
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 12,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 2,
   },
   input: {
@@ -464,9 +527,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EFE3D7',
     paddingHorizontal: 14,
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 13.5,
     fontWeight: '600',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   branchChipsWrap: {
     flexDirection: 'row',
@@ -480,29 +544,32 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7EFE6',
   },
   branchChipActive: {
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
   },
   branchChipText: {
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 11.5,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   branchChipTextActive: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     color: '#FFFFFF',
     fontWeight: '800',
   },
   saveProfileBtn: {
     height: 46,
     borderRadius: 23,
-    backgroundColor: PAWFECT_THEME.colors.primaryPeachPaw,
+    backgroundColor: QIAOMU_TOKENS.palette.coralPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
   saveProfileText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   rowBetween: {
     flexDirection: 'row',
@@ -510,6 +577,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   addLink: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12.5,
     fontWeight: '800',
     color: PAWFECT_THEME.colors.primaryPeachHover,
@@ -532,7 +600,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 13,
     borderWidth: 1,
-    borderColor: '#F1E6DB',
+    borderColor: '#EFE4D8',
   },
   addrHeaderRow: {
     flexDirection: 'row',
@@ -540,11 +608,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addrBadge: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 11.5,
     fontWeight: '900',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
   },
   defaultBadge: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 10,
     fontWeight: '800',
     color: '#1E7B70',
@@ -554,14 +624,16 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   addrText: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 12.5,
     fontWeight: '600',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     marginTop: 3,
   },
   addrContact: {
+    fontFamily: QIAOMU_TOKENS.fonts.regular,
     fontSize: 11.5,
-    color: PAWFECT_THEME.colors.textLatte,
+    color: QIAOMU_TOKENS.palette.inkSecondary,
     marginTop: 2,
   },
   deleteBtn: {
@@ -569,6 +641,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   deleteText: {
+    fontFamily: QIAOMU_TOKENS.fonts.bold,
     fontSize: 12,
     fontWeight: '800',
     color: '#D93B4E',
@@ -581,9 +654,10 @@ const styles = StyleSheet.create({
   },
   toggleLabel: {
     flex: 1,
+    fontFamily: QIAOMU_TOKENS.fonts.medium,
     fontSize: 13,
     fontWeight: '700',
-    color: PAWFECT_THEME.colors.textCocoa,
+    color: QIAOMU_TOKENS.palette.inkPrimary,
     paddingRight: 10,
   },
   logoutBtn: {
@@ -594,8 +668,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoutText: {
+    fontFamily: QIAOMU_TOKENS.fonts.black,
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '900',
     color: '#D93B4E',
   },
 });
