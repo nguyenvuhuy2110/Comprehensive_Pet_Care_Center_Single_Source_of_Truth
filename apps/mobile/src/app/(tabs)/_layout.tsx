@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { BlurView } from 'expo-blur';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { PAWFECT_THEME } from '@pawfect/shared';
+import { QIAOMU_TOKENS } from '@/components/pawfect/AnimateUiPrimitives';
 import { PetIconName, PetVectorIcon } from '@/components/pawfect/PetBrandIcons';
 
-function TabIconBadge({
+function AnimatedTabIconBadge({
   name,
   focused,
   accentHex,
@@ -14,20 +20,33 @@ function TabIconBadge({
   focused: boolean;
   accentHex: string;
 }) {
+  const pop = useSharedValue(focused ? 1.08 : 1);
+  const liftY = useSharedValue(focused ? -2 : 0);
+
+  useEffect(() => {
+    pop.value = withSpring(focused ? 1.1 : 1, QIAOMU_TOKENS.spring.bouncy);
+    liftY.value = withSpring(focused ? -2 : 0, QIAOMU_TOKENS.spring.snappy);
+  }, [focused, pop, liftY]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: liftY.value }, { scale: pop.value }],
+  }));
+
   return (
-    <View
+    <Animated.View
       style={[
         styles.iconWrap,
-        focused ? { backgroundColor: `${accentHex}24`, transform: [{ scale: 1.06 }] } : null,
+        focused ? { backgroundColor: `${accentHex}26` } : null,
+        animStyle,
       ]}
     >
       <PetVectorIcon
         name={name}
-        size={22}
-        color={focused ? PAWFECT_THEME.colors.textCocoa : PAWFECT_THEME.colors.textLatte}
-        secondaryColor={focused ? accentHex : '#D7C4B5'}
+        size={21}
+        color={focused ? QIAOMU_TOKENS.palette.inkPrimary : QIAOMU_TOKENS.palette.inkMuted}
+        secondaryColor={focused ? accentHex : '#D8C5B6'}
       />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -36,16 +55,17 @@ export default function MainTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: PAWFECT_THEME.colors.textCocoa,
-        tabBarInactiveTintColor: PAWFECT_THEME.colors.textLatte,
+        tabBarActiveTintColor: QIAOMU_TOKENS.palette.inkPrimary,
+        tabBarInactiveTintColor: QIAOMU_TOKENS.palette.inkMuted,
         tabBarStyle: styles.floatingTabBar,
         tabBarBackground: () =>
           Platform.OS === 'ios' ? (
-            <BlurView intensity={75} tint="light" style={StyleSheet.absoluteFill} />
+            <BlurView intensity={82} tint="light" style={styles.absFill} />
           ) : (
-            <View style={[StyleSheet.absoluteFill, styles.androidGlassFallback]} />
+            <View style={[styles.absFill, styles.androidGlassFallback]} />
           ),
         tabBarLabelStyle: {
+          fontFamily: QIAOMU_TOKENS.fonts.bold,
           fontSize: 10.5,
           fontWeight: '800',
           marginTop: 2,
@@ -57,7 +77,7 @@ export default function MainTabsLayout() {
         options={{
           title: 'Trang chủ',
           tabBarIcon: ({ focused }) => (
-            <TabIconBadge
+            <AnimatedTabIconBadge
               name="paw-home"
               focused={focused}
               accentHex={PAWFECT_THEME.colors.primaryPeachPaw}
@@ -70,7 +90,7 @@ export default function MainTabsLayout() {
         options={{
           title: 'Đặt Spa',
           tabBarIcon: ({ focused }) => (
-            <TabIconBadge
+            <AnimatedTabIconBadge
               name="spa-scissors"
               focused={focused}
               accentHex={PAWFECT_THEME.colors.accentLavenderCollar}
@@ -83,7 +103,7 @@ export default function MainTabsLayout() {
         options={{
           title: 'Thú Y & SOS',
           tabBarIcon: ({ focused }) => (
-            <TabIconBadge
+            <AnimatedTabIconBadge
               name="vet-stethoscope"
               focused={focused}
               accentHex={PAWFECT_THEME.colors.secondaryMintBubble}
@@ -96,7 +116,7 @@ export default function MainTabsLayout() {
         options={{
           title: 'Cửa hàng',
           tabBarIcon: ({ focused }) => (
-            <TabIconBadge
+            <AnimatedTabIconBadge
               name="pet-bowl"
               focused={focused}
               accentHex={PAWFECT_THEME.colors.accentButterBiscuit}
@@ -109,7 +129,7 @@ export default function MainTabsLayout() {
         options={{
           title: 'Hồ sơ',
           tabBarIcon: ({ focused }) => (
-            <TabIconBadge
+            <AnimatedTabIconBadge
               name="pet-id-collar"
               focused={focused}
               accentHex={PAWFECT_THEME.colors.primaryPeachPaw}
@@ -127,33 +147,40 @@ export default function MainTabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  absFill: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
   floatingTabBar: {
     position: 'absolute',
     left: 14,
     right: 14,
     bottom: Platform.OS === 'ios' ? 22 : 14,
     height: 70,
-    borderRadius: 28,
+    borderRadius: 30,
     overflow: 'hidden',
-    backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 252, 248, 0.76)' : 'transparent',
+    backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 252, 248, 0.78)' : 'transparent',
     borderTopWidth: 0,
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.92)',
+    borderColor: 'rgba(255, 255, 255, 0.94)',
     paddingBottom: 8,
     paddingTop: 7,
-    shadowColor: '#B8876E',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
+    shadowColor: '#A9785C',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.18,
+    shadowRadius: 22,
     elevation: 10,
   },
   androidGlassFallback: {
     backgroundColor: 'rgba(255, 252, 248, 0.96)',
   },
   iconWrap: {
-    width: 36,
+    width: 38,
     height: 30,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

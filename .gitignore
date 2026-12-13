@@ -9,6 +9,7 @@ build/
 .next/
 out/
 web-build/
+next-env.d.ts
 *.tsbuildinfo
 
 # Expo / React Native
