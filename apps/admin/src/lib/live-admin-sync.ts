@@ -31,6 +31,15 @@ export function setAdminGlobalBranchFilter(branchIdOrAll: string): void {
   );
 }
 
+export function getAdminBranchFilter(): string | null {
+  const effective = getEffectiveAdminBranchFilter();
+  return effective === 'ALL' ? null : effective;
+}
+
+export function setAdminBranchFilter(branchId: string | null): void {
+  setAdminGlobalBranchFilter(branchId || 'ALL');
+}
+
 export async function fetchLiveCenterSnapshot(
   explicitBranchId?: string,
 ): Promise<LiveCenterSnapshotDto | null> {
@@ -54,6 +63,8 @@ export async function fetchLiveCenterSnapshot(
   }
   return null;
 }
+
+export const fetchLiveAdminSnapshot = fetchLiveCenterSnapshot;
 
 export async function markLiveNotificationsReadApi(notificationId?: string): Promise<void> {
   const token = getStoredAccessToken();

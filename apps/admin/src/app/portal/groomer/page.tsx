@@ -3,17 +3,25 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { EyeOff, HeartHandshake, Scissors, ShieldCheck } from 'lucide-react';
-import { AuthUserProfileDto, PetCardDto } from '@pawfect/shared';
+import { AuthUserProfileDto, LiveCenterSnapshotDto, PetCardDto } from '@pawfect/shared';
 import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import { fetchStaffPets, getStoredAdminUser } from '@/lib/api-client';
+import { fetchLiveAdminSnapshot } from '@/lib/live-admin-sync';
 
 export default function GroomerIpadWorkspacePage() {
   const [user, setUser] = useState<AuthUserProfileDto | null>(null);
   const [assignedPets, setAssignedPets] = useState<PetCardDto[]>([]);
+  const [liveSnap, setLiveSnap] = useState<LiveCenterSnapshotDto | null>(null);
 
   useEffect(() => {
     setUser(getStoredAdminUser());
-    fetchStaffPets().then((list) => setAssignedPets(list));
+    const loadGroomer = () => {
+      void fetchStaffPets().then((list) => setAssignedPets(list));
+      void fetchLiveAdminSnapshot().then((s) => s && setLiveSnap(s));
+    };
+    loadGroomer();
+    window.addEventListener('pawfect:live-update', loadGroomer);
+    return () => window.removeEventListener('pawfect:live-update', loadGroomer);
   }, []);
 
   return (
@@ -40,13 +48,13 @@ export default function GroomerIpadWorkspacePage() {
             tiến trình 5 bước thời gian thực cho Ba Mẹ bé yên tâm theo dõi.
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
               href="/spa-board"
               className="inline-flex items-center gap-2 rounded-full bg-peach px-6 py-3 text-sm font-extrabold text-white shadow-peach hover:bg-peach-hover"
             >
               <Scissors className="h-4 w-4" />
-              Mở Bảng Kanban Tắm &amp; Cắt Tỉa 5 Bước →
+              Mở Bảng Kanban Tắm &amp; Cắt Tỉa 5 Bước ({liveSnap?.spaAppointments.length ?? 0} ca) →
             </Link>
             <Link
               href="/pets"

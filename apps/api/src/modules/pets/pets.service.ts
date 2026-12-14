@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AllergyCategory,
@@ -26,11 +27,15 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class PetsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly liveAdapter?: LiveModulesAdapterService,
+  ) {}
 
   private isStaff(role: UserRole): boolean {
     return role !== UserRole.CUSTOMER;
@@ -48,6 +53,9 @@ export class PetsService {
   }
 
   async listPets(user: RequestUser, search?: string): Promise<PetCardDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listPets(user, search);
+    }
     const staffMode = this.isStaff(user.role);
 
     const pets = await this.prisma.pet.findMany({
@@ -106,6 +114,9 @@ export class PetsService {
   }
 
   async getPetById(user: RequestUser, petId: string): Promise<PetCardDto> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.getPetById(user, petId);
+    }
     const staffMode = this.isStaff(user.role);
     const pet = await this.prisma.pet.findUnique({
       where: { id: petId },
@@ -388,6 +399,9 @@ export class PetsService {
   // --------------------------------------------------------------------------
 
   async getPublicPetTag(code: string): Promise<PublicPetTagResponseDto> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.getPublicPetTag(code);
+    }
     const pet = await this.prisma.pet.findUnique({
       where: { qrTagCode: code.trim().toUpperCase() },
       include: {
@@ -451,6 +465,15 @@ export class PetsService {
       message?: string;
     },
   ) {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.reportFoundPetLocation(code, {
+        finderName: input.finderName,
+        finderPhone: input.finderPhone,
+        note: input.message || 'Đã tìm thấy bé đi lạc',
+        latitude: input.latitude,
+        longitude: input.longitude,
+      });
+    }
     const pet = await this.prisma.pet.findUnique({
       where: { qrTagCode: code.trim().toUpperCase() },
       include: {

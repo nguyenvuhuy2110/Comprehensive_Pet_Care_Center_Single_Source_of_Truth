@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CustomerComboPassCardDto,
@@ -15,6 +15,7 @@ import {
   FALLBACK_COMBO_PACKAGES,
   FALLBACK_HAPPY_HOUR_RULES,
   FALLBACK_VOUCHERS,
+  fetchLoyaltyLiveState,
   redeemComboQrStampApi,
   saveHappyHourRuleApi,
 } from '@/lib/loyalty-admin-client';
@@ -33,6 +34,19 @@ export default function AdminLoyaltyAndCombosPage() {
   const [voucherTitle, setVoucherTitle] = useState('Giảm 100.000đ Trọn Gói Cắt Tỉa Tạo Kiểu');
   const [voucherCoins, setVoucherCoins] = useState(140);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadLive = () => {
+      void fetchLoyaltyLiveState().then((res) => {
+        if (res.passes.length > 0) setPasses(res.passes);
+        if (res.happyHours.length > 0) setHappyHours(res.happyHours);
+        if (res.vouchers.length > 0) setVouchers(res.vouchers);
+      });
+    };
+    loadLive();
+    window.addEventListener('pawfect:live-update', loadLive);
+    return () => window.removeEventListener('pawfect:live-update', loadLive);
+  }, []);
 
   const activePass =
     passes.find((p) => p.passQrCode.toUpperCase() === qrInput.trim().toUpperCase()) ||

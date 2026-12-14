@@ -27,11 +27,15 @@ export default function BranchesAndStaffPage() {
   const isAdmin = !currentUser || currentUser.role === UserRole.ADMIN;
 
   useEffect(() => {
-    void (async () => {
-      const list = await fetchBranches();
-      setBranches(list);
-      setLoading(false);
-    })();
+    const loadBranches = () => {
+      void fetchBranches().then((list) => {
+        setBranches(list);
+        setLoading(false);
+      });
+    };
+    loadBranches();
+    window.addEventListener('pawfect:live-update', loadBranches);
+    return () => window.removeEventListener('pawfect:live-update', loadBranches);
   }, []);
 
   async function handleCreateBranch(e: React.FormEvent) {

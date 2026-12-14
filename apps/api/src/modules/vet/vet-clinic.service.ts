@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   BUSINESS_RULES,
@@ -28,6 +29,7 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { VetSosGateway } from './vet-sos.gateway';
 
@@ -46,6 +48,7 @@ export class VetClinicService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: VetSosGateway,
+    @Optional() private readonly liveAdapter?: LiveModulesAdapterService,
   ) {}
 
   private isStaff(role: UserRole): boolean {
@@ -530,6 +533,9 @@ export class VetClinicService {
   // --------------------------------------------------------------------------
 
   async listSymptomTriageFlows(): Promise<SymptomTriageFlowDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listSymptomTriageFlows();
+    }
     const flows = await this.prisma.symptomTriageFlow.findMany({
       where: { isActive: true },
       orderBy: { createdAt: 'asc' },
@@ -614,6 +620,17 @@ export class VetClinicService {
   }
 
   async listSosAlerts(branchId?: string): Promise<SosAlertCardDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listSosAlerts(
+        {
+          userId: 'system-admin',
+          phone: '0900000001',
+          role: UserRole.ADMIN,
+          branchId: branchId ?? null,
+        },
+        branchId,
+      );
+    }
     const alerts = await this.prisma.sosAlert.findMany({
       where: {
         ...(branchId ? { branchId } : {}),

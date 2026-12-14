@@ -90,6 +90,31 @@ export const FALLBACK_VOUCHERS = [
 
 export { DEFAULT_AVATAR_BADGES };
 
+export async function fetchLoyaltyLiveState() {
+  const token = getStoredAccessToken();
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  try {
+    const [passesRes, hhRes, vchRes] = await Promise.all([
+      fetch(`${API_BASE}/loyalty/combo-passes`, { headers }),
+      fetch(`${API_BASE}/loyalty/happy-hours`, { headers }),
+      fetch(`${API_BASE}/loyalty/vouchers`, { headers }),
+    ]);
+    return {
+      passes: passesRes.ok
+        ? ((await passesRes.json()) as CustomerComboPassCardDto[])
+        : FALLBACK_ACTIVE_PASSES,
+      happyHours: hhRes.ok ? await hhRes.json() : FALLBACK_HAPPY_HOUR_RULES,
+      vouchers: vchRes.ok ? await vchRes.json() : FALLBACK_VOUCHERS,
+    };
+  } catch {
+    return {
+      passes: FALLBACK_ACTIVE_PASSES,
+      happyHours: FALLBACK_HAPPY_HOUR_RULES,
+      vouchers: FALLBACK_VOUCHERS,
+    };
+  }
+}
+
 export async function redeemComboQrStampApi(passQrCode: string) {
   const token = getStoredAccessToken();
   try {

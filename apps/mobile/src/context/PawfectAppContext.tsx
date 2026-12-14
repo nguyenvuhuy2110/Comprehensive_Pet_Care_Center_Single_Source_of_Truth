@@ -1118,70 +1118,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       return;
     } catch (err) {
       if (apiReachable) throw err;
+      throw new Error(
+        `Không thể kết nối máy chủ Pawfect Care (${API_BASE}). Vui lòng kiểm tra PC đang chạy API cổng 4000 và cùng mạng Wi-Fi!`,
+      );
     }
-
-    // Khi chưa bật API cục bộ: Kiểm tra cả tài khoản khách hàng vừa tự đăng ký trên máy lẫn 2 tài khoản mẫu!
-    const localRegistered = await loadLocalRegisteredCustomers();
-    const matchedLocalCreated = localRegistered.find(
-      (c) =>
-        c.phone === trimmed ||
-        (c.email && c.email.toLowerCase() === trimmed.toLowerCase()),
-    );
-    if (matchedLocalCreated) {
-      if (password !== matchedLocalCreated.password) {
-        throw new Error('Mật khẩu tài khoản không chính xác');
-      }
-      const createdSession: AuthTokensResponseDto = {
-        accessToken: `local-reg-jwt-${matchedLocalCreated.id}`,
-        refreshToken: `local-reg-refresh-${matchedLocalCreated.id}`,
-        user: {
-          id: matchedLocalCreated.id,
-          phone: matchedLocalCreated.phone,
-          email: matchedLocalCreated.email,
-          fullName: matchedLocalCreated.fullName,
-          avatarUrl: null,
-          role: UserRole.CUSTOMER,
-          membershipTier: MembershipTier.MEMBER,
-          pawCoins: matchedLocalCreated.pawCoins,
-          googleLinked: matchedLocalCreated.googleLinked,
-          needsPhoneOnboarding: false,
-          defaultBranchId: 'br-q1',
-        },
-      };
-      await applyAuthenticatedSession(createdSession);
-      return;
-    }
-
-    const validCustomers: { phone: string; email: string; passwordHint: string }[] = [
-      { phone: '0912345678', email: 'me.mochi@gmail.com', passwordHint: 'Khachhang@123' },
-      { phone: '0912345679', email: 'ba.mochi@gmail.com', passwordHint: 'Khachhang@123' },
-    ];
-    const matched = validCustomers.find(
-      (a) => a.phone === trimmed || a.email === trimmed.toLowerCase(),
-    );
-    if (!matched || password !== matched.passwordHint) {
-      throw new Error('Số điện thoại/Email hoặc mật khẩu không chính xác');
-    }
-
-    const isDad = matched.phone === '0912345679';
-    const localSession: AuthTokensResponseDto = {
-      accessToken: `secure-local-jwt-${matched.phone}`,
-      refreshToken: `secure-local-refresh-${matched.phone}`,
-      user: {
-        id: isDad ? 'cust-2' : 'cust-1',
-        phone: matched.phone,
-        email: isDad ? 'ba.mochi@gmail.com' : 'me.mochi@gmail.com',
-        fullName: isDad ? 'Ba Gia Bảo' : 'Phạm Thảo Vy',
-        avatarUrl: null,
-        role: UserRole.CUSTOMER,
-        membershipTier: isDad ? MembershipTier.SILVER : MembershipTier.GOLD,
-        pawCoins: isDad ? 120 : 340,
-        googleLinked: false,
-        needsPhoneOnboarding: false,
-        defaultBranchId: 'br-q1',
-      },
-    };
-    await applyAuthenticatedSession(localSession);
   };
 
   const loginWithGoogleOneTap = async (params?: {
@@ -1195,6 +1135,7 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
     const fullName = params?.fullName || 'Phạm Thảo Vy';
     const avatarUrl = params?.avatarUrl ?? null;
 
+    let apiReachable = false;
     try {
       const res = await fetch(`${API_BASE}/auth/google`, {
         method: 'POST',
@@ -1214,33 +1155,20 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
             : {}),
         }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as AuthTokensResponseDto;
-        await applyAuthenticatedSession(data);
-        return;
+      apiReachable = true;
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(err.message || 'Đăng nhập Google chưa thành công');
       }
-    } catch {
-      // Offline Google Sandbox fallback on device
+      const data = (await res.json()) as AuthTokensResponseDto;
+      await applyAuthenticatedSession(data);
+      return;
+    } catch (err) {
+      if (apiReachable) throw err;
+      throw new Error(
+        `Không thể kết nối máy chủ xác thực Google (${API_BASE}). Vui lòng kiểm tra PC đang chạy API cổng 4000 và cùng mạng Wi-Fi!`,
+      );
     }
-
-    const googleSession: AuthTokensResponseDto = {
-      accessToken: `google-oauth-jwt-${Date.now()}`,
-      refreshToken: `google-oauth-refresh-${Date.now()}`,
-      user: {
-        id: 'cust-google-1',
-        phone: '0912345678',
-        email,
-        fullName,
-        avatarUrl,
-        role: UserRole.CUSTOMER,
-        membershipTier: MembershipTier.GOLD,
-        pawCoins: 370,
-        googleLinked: true,
-        needsPhoneOnboarding: false,
-        defaultBranchId: 'br-q1',
-      },
-    };
-    await applyAuthenticatedSession(googleSession);
   };
 
   const registerCustomer = async (
@@ -1271,37 +1199,10 @@ export function PawfectMobileProvider({ children }: { children: React.ReactNode 
       return;
     } catch (err) {
       if (apiReachable) throw err;
+      throw new Error(
+        `Không thể kết nối máy chủ tạo tài khoản (${API_BASE}). Vui lòng kiểm tra PC đang chạy API cổng 4000 và cùng mạng Wi-Fi!`,
+      );
     }
-
-    const newUserId = `cust-${Date.now()}`;
-    await saveLocalRegisteredCustomer({
-      id: newUserId,
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      email: email?.trim() || null,
-      password,
-      pawCoins: 50,
-      googleLinked: false,
-    });
-
-    const newSession: AuthTokensResponseDto = {
-      accessToken: `local-reg-jwt-${newUserId}`,
-      refreshToken: `local-reg-refresh-${newUserId}`,
-      user: {
-        id: newUserId,
-        phone: phone.trim(),
-        email: email?.trim() || null,
-        fullName: fullName.trim(),
-        avatarUrl: null,
-        role: UserRole.CUSTOMER,
-        membershipTier: MembershipTier.MEMBER,
-        pawCoins: 50,
-        googleLinked: false,
-        needsPhoneOnboarding: false,
-        defaultBranchId: 'br-q1',
-      },
-    };
-    await applyAuthenticatedSession(newSession);
   };
 
   const updateCustomerProfile = async (patch: UpdateCustomerProfileInput): Promise<string> => {

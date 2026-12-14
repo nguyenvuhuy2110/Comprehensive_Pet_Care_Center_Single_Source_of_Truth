@@ -3,15 +3,21 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BedDouble, HeartHandshake, ShieldAlert, Stethoscope } from 'lucide-react';
-import { AuthUserProfileDto } from '@pawfect/shared';
+import { AuthUserProfileDto, LiveCenterSnapshotDto } from '@pawfect/shared';
 import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import { getStoredAdminUser } from '@/lib/api-client';
+import { fetchLiveAdminSnapshot } from '@/lib/live-admin-sync';
 
 export default function VetClinicalWorkspacePage() {
   const [user, setUser] = useState<AuthUserProfileDto | null>(null);
+  const [liveSnap, setLiveSnap] = useState<LiveCenterSnapshotDto | null>(null);
 
   useEffect(() => {
     setUser(getStoredAdminUser());
+    const loadVet = () => void fetchLiveAdminSnapshot().then((s) => s && setLiveSnap(s));
+    loadVet();
+    window.addEventListener('pawfect:live-update', loadVet);
+    return () => window.removeEventListener('pawfect:live-update', loadVet);
   }, []);
 
   const cards = [
@@ -56,6 +62,22 @@ export default function VetClinicalWorkspacePage() {
             Giao diện chỉ hiển thị các phân hệ y khoa, cảnh báo dị ứng thuốc, đơn thuốc tương tác và
             cấp cứu khẩn cấp SOS tại <strong>{user?.branchName || 'phòng khám cơ sở'}</strong>.
           </p>
+          {liveSnap && (
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="rounded-2xl bg-berry-soft/70 px-4 py-3">
+                <p className="text-[11px] font-bold text-berry-dark">Ca cấp cứu SOS</p>
+                <p className="text-xl font-extrabold text-berry-dark">{liveSnap.sosAlerts.length}</p>
+              </div>
+              <div className="rounded-2xl bg-mint-soft/70 px-4 py-3">
+                <p className="text-[11px] font-bold text-cocoa-latte">Bệnh án lâm sàng</p>
+                <p className="text-xl font-extrabold text-cocoa">{liveSnap.medicalRecords.length}</p>
+              </div>
+              <div className="rounded-2xl bg-cream-apricot px-4 py-3">
+                <p className="text-[11px] font-bold text-cocoa-latte">Bé lưu chuồng Hotel</p>
+                <p className="text-xl font-extrabold text-cocoa">{liveSnap.hotelSessions.length}</p>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="grid gap-5 md:grid-cols-3">

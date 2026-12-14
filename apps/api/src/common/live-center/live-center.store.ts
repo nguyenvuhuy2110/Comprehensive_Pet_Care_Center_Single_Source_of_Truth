@@ -112,7 +112,7 @@ export interface LiveStoredNotification {
   createdAt: string;
 }
 
-interface LiveCenterPersistedState {
+export interface LiveCenterPersistedState {
   version: number;
   branches: BranchSummaryDto[];
   users: LiveStoredUser[];
@@ -186,6 +186,16 @@ export class LiveCenterStoreService {
       latestNotification: createdNotif,
     });
     return createdNotif;
+  }
+
+  public getStateRef(): LiveCenterPersistedState {
+    return this.state;
+  }
+
+  public broadcastExternalChange(
+    notif?: Omit<LiveStoredNotification, 'id' | 'readByUserIds' | 'createdAt'>,
+  ): LiveStoredNotification | undefined {
+    return this.bumpVersionAndBroadcast(notif);
   }
 
   public getRealtimeStreamForViewer(viewer: RequestUser): Observable<{ data: string }> {

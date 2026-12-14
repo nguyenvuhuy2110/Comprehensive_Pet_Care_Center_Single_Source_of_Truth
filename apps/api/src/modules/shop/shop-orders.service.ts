@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -29,6 +30,7 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { ShopInventoryService } from './shop-inventory.service';
 
@@ -38,6 +40,7 @@ export class ShopOrdersService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly inventoryService: ShopInventoryService,
+    @Optional() private readonly liveAdapter?: LiveModulesAdapterService,
   ) {}
 
   private isStaff(role: UserRole): boolean {
@@ -224,6 +227,9 @@ export class ShopOrdersService {
     user: RequestUser,
     filters: { branchId?: string; status?: string; spaPickupOnly?: boolean },
   ): Promise<OrderCardDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listShopOrders(user, filters.branchId);
+    }
     const staffMode = this.isStaff(user.role);
     const scopedBranchId =
       staffMode && user.role !== UserRole.ADMIN && user.branchId
@@ -382,6 +388,9 @@ export class ShopOrdersService {
   // --------------------------------------------------------------------------
 
   async listSmartPantryBowls(user: RequestUser, petId?: string): Promise<SmartPantryBowlDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listSmartPantryBowls(user);
+    }
     const trackers = await this.prisma.smartPantryTracker.findMany({
       where: {
         isDepleted: false,

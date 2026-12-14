@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -62,6 +62,24 @@ export default function MobileAuthScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [serverStatus, setServerStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  async function pingLiveServer() {
+    setServerStatus('checking');
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(`${apiBaseUrl}/health`, { signal: controller.signal });
+      clearTimeout(timer);
+      setServerStatus(res.ok ? 'online' : 'offline');
+    } catch {
+      setServerStatus('offline');
+    }
+  }
+
+  useEffect(() => {
+    void pingLiveServer();
+  }, [apiBaseUrl]);
 
   // Modal chọn / nhập tài khoản Google thật khi chưa cấu hình EXPO_PUBLIC_GOOGLE_CLIENT_ID
   const [showGoogleSheet, setShowGoogleSheet] = useState(false);
@@ -239,6 +257,48 @@ export default function MobileAuthScreen() {
               <Text style={styles.welcomeSub}>
                 Đồng bộ Realtime với Phòng Spa, Phòng Khám Bác Sĩ &amp; 3 Cơ Sở Pawfect Care
               </Text>
+
+              <Pressable
+                onPress={() => void pingLiveServer()}
+                style={{
+                  marginTop: 10,
+                  paddingHorizontal: 14,
+                  paddingVertical: 7,
+                  borderRadius: 999,
+                  backgroundColor:
+                    serverStatus === 'online'
+                      ? '#E5F7F0'
+                      : serverStatus === 'offline'
+                        ? '#FFE8EC'
+                        : '#FFF4E2',
+                  borderWidth: 1,
+                  borderColor:
+                    serverStatus === 'online'
+                      ? '#6CC6A8'
+                      : serverStatus === 'offline'
+                        ? '#F27D93'
+                        : '#F3D6B5',
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontFamily: 'Nunito_700Bold',
+                    color:
+                      serverStatus === 'online'
+                        ? '#1F7A5C'
+                        : serverStatus === 'offline'
+                          ? '#B42341'
+                          : '#8A5A2B',
+                  }}
+                >
+                  {serverStatus === 'online'
+                    ? `Đã kết nối Server Realtime (${apiBaseUrl})`
+                    : serverStatus === 'offline'
+                      ? `Mất kết nối API (${apiBaseUrl}) • Chạm để thử lại`
+                      : `Đang kiểm tra kết nối Server (${apiBaseUrl})...`}
+                </Text>
+              </Pressable>
             </StaggerReveal>
 
             {/* Khung Đăng Nhập & Tạo Tài Khoản Thật */}

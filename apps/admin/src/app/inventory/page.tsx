@@ -10,6 +10,7 @@ import {
 } from '@pawfect/shared';
 import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import { FALLBACK_BRANCHES } from '@/lib/api-client';
+import { getAdminBranchFilter } from '@/lib/live-admin-sync';
 import {
   adjustInventoryApi,
   createProductApi,
@@ -18,7 +19,7 @@ import {
 
 export default function InventoryManagementPage() {
   const [products, setProducts] = useState<ShopProductCardDto[]>([]);
-  const [branchId, setBranchId] = useState(FALLBACK_BRANCHES[0].id);
+  const [branchId, setBranchId] = useState(() => getAdminBranchFilter() || FALLBACK_BRANCHES[0].id);
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -32,6 +33,17 @@ export default function InventoryManagementPage() {
 
   useEffect(() => {
     void loadInventory();
+    const onLive = () => void loadInventory();
+    const onBranch = () => {
+      const next = getAdminBranchFilter();
+      if (next) setBranchId(next);
+    };
+    window.addEventListener('pawfect:live-update', onLive);
+    window.addEventListener('pawfect:branch-filter-changed', onBranch);
+    return () => {
+      window.removeEventListener('pawfect:live-update', onLive);
+      window.removeEventListener('pawfect:branch-filter-changed', onBranch);
+    };
   }, [branchId, lowStockOnly]);
 
   async function loadInventory() {

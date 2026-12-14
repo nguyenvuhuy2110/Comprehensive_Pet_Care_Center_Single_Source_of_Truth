@@ -24,11 +24,15 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class LoyaltyCombosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly liveAdapter: LiveModulesAdapterService,
+  ) {}
 
   private isStaff(role: UserRole): boolean {
     return role !== UserRole.CUSTOMER;
@@ -39,6 +43,9 @@ export class LoyaltyCombosService {
   // --------------------------------------------------------------------------
 
   async listComboPackages(): Promise<ComboPackageCardDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listComboPackages();
+    }
     const pkgs = await this.prisma.comboPackage.findMany({
       where: { isActive: true },
       include: { service: { select: { name: true } } },
@@ -61,6 +68,9 @@ export class LoyaltyCombosService {
   }
 
   async upsertComboPackage(actorUserId: string, input: UpsertComboPackageInput) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.upsertComboPackage(input);
+    }
     const totalSessions = input.paidSessions + input.bonusSessions;
     const saved = await this.prisma.comboPackage.upsert({
       where: { code: input.code },
@@ -179,6 +189,9 @@ export class LoyaltyCombosService {
    * Danh sách Sổ tắm điện tử (Bao gồm cả sổ của các bé do gia đình đồng sở hữu "Ba Mẹ Cùng Chăm"!)
    */
   async listCustomerComboPasses(user: RequestUser): Promise<CustomerComboPassCardDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listComboPasses();
+    }
     const staffMode = this.isStaff(user.role);
     const passes = await this.prisma.customerComboPass.findMany({
       where: staffMode
@@ -236,6 +249,11 @@ export class LoyaltyCombosService {
     staffUser: RequestUser,
     params: { passQrCode: string; appointmentId?: string | null; branchId?: string | null },
   ) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.redeemComboStampQr(staffUser, {
+        qrRedeemCode: params.passQrCode,
+      });
+    }
     const pass = await this.prisma.customerComboPass.findUnique({
       where: { passQrCode: params.passQrCode.trim().toUpperCase() },
       include: {
@@ -369,12 +387,18 @@ export class LoyaltyCombosService {
   // --------------------------------------------------------------------------
 
   async listHappyHourRules() {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listHappyHours();
+    }
     return this.prisma.happyHourRule.findMany({
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async upsertHappyHourRule(actorUserId: string, input: UpsertHappyHourRuleInput) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.upsertHappyHour(input);
+    }
     const data = {
       branchId: input.branchId ?? null,
       name: input.name,
@@ -404,6 +428,9 @@ export class LoyaltyCombosService {
   }
 
   async listVouchers() {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listVouchers();
+    }
     return this.prisma.voucher.findMany({
       where: { isActive: true, validUntil: { gte: new Date() } },
       orderBy: { coinCost: 'asc' },
@@ -411,6 +438,9 @@ export class LoyaltyCombosService {
   }
 
   async upsertVoucher(_actorUserId: string, input: UpsertVoucherInput) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.upsertVoucher(input);
+    }
     const now = new Date();
     const until = new Date(now);
     until.setDate(until.getDate() + input.validDays);
@@ -439,6 +469,9 @@ export class LoyaltyCombosService {
   }
 
   async listAvatarBadgesForPet(petId?: string): Promise<AvatarBadgeItemDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listAvatarBadges();
+    }
     const [catalog, pet] = await Promise.all([
       this.prisma.avatarBadgeCatalog.findMany({ orderBy: { coinCost: 'asc' } }),
       petId

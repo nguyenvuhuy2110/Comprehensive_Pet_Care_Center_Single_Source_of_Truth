@@ -9,6 +9,7 @@ import {
   UpsertProductInput,
 } from '@pawfect/shared';
 import { PetAgeGroup as PrismaAgeGroup, PetSpecies as PrismaSpecies } from '@prisma/client';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 function slugifyVi(text: string): string {
@@ -29,9 +30,15 @@ const SAFETY_SORT_WEIGHT: Record<PetSafetyMatchStatus, number> = {
 
 @Injectable()
 export class ShopInventoryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly liveAdapter: LiveModulesAdapterService,
+  ) {}
 
   async listCategories() {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listShopCategories();
+    }
     return this.prisma.productCategory.findMany({
       orderBy: { sortOrder: 'asc' },
     });
@@ -44,6 +51,12 @@ export class ShopInventoryService {
     petId?: string;
     lowStockOnly?: boolean;
   }): Promise<ShopProductCardDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listShopProducts({
+        search: params.search,
+        lowStockOnly: params.lowStockOnly,
+      });
+    }
     let targetBranchId = params.branchId;
     if (!targetBranchId) {
       const firstBranch = await this.prisma.branch.findFirst({
@@ -177,6 +190,9 @@ export class ShopInventoryService {
   }
 
   async upsertProduct(actorUserId: string, input: UpsertProductInput) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.upsertShopProduct(input);
+    }
     const category = await this.prisma.productCategory.findUnique({
       where: { slug: input.categorySlug },
     });
@@ -260,6 +276,9 @@ export class ShopInventoryService {
       reason: string;
     },
   ) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.adjustBranchInventory(params);
+    }
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.branchInventory.findUnique({
         where: {

@@ -16,6 +16,7 @@ import {
   UserRole,
   buildExecutiveAnalyticsCsv,
 } from '@pawfect/shared';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 const SPA_CATEGORIES = new Set<string>([
@@ -26,7 +27,10 @@ const SPA_CATEGORIES = new Set<string>([
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly liveAdapter: LiveModulesAdapterService,
+  ) {}
 
   private resolvePeriodDays(period: AnalyticsPeriod): number {
     switch (period) {
@@ -46,6 +50,9 @@ export class AnalyticsService {
   }
 
   async getExecutiveDashboard(query: AnalyticsQueryInput): Promise<ExecutiveDashboardDto> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.getExecutiveDashboard(query);
+    }
     const period: AnalyticsPeriod = query.period || '30D';
     const branchIdFilter = query.branchId || undefined;
     const churnThresholdDays = query.churnThresholdDays ?? 45;

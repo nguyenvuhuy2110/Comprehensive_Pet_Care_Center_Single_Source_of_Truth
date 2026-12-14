@@ -16,6 +16,7 @@ import {
   fetchExecutiveDashboard,
   fetchServiceReviews,
 } from '@/lib/analytics-admin-client';
+import { getAdminBranchFilter } from '@/lib/live-admin-sync';
 
 function formatVnd(amount: number): string {
   return `${amount.toLocaleString('vi-VN')}đ`;
@@ -23,7 +24,7 @@ function formatVnd(amount: number): string {
 
 export default function StaffKpiReviewsPage() {
   const [period, setPeriod] = useState<AnalyticsPeriod>('30D');
-  const [branchId, setBranchId] = useState<string>('');
+  const [branchId, setBranchId] = useState<string>(() => getAdminBranchFilter() || '');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'GROOMER' | 'VET'>('ALL');
   const [starFilter, setStarFilter] = useState<'ALL' | 'FIVE' | 'ATTENTION'>('ALL');
   const [staffKpis, setStaffKpis] = useState<StaffKpiItemDto[]>([]);
@@ -32,19 +33,28 @@ export default function StaffKpiReviewsPage() {
 
   useEffect(() => {
     let active = true;
+    const loadKpi = () => {
+      Promise.all([
+        fetchExecutiveDashboard(period, branchId || undefined),
+        fetchServiceReviews(branchId || undefined),
+      ]).then(([dash, revList]) => {
+        if (active) {
+          setStaffKpis(dash.staffKpis);
+          setReviews(revList);
+          setLoading(false);
+        }
+      });
+    };
     setLoading(true);
-    Promise.all([
-      fetchExecutiveDashboard(period, branchId || undefined),
-      fetchServiceReviews(branchId || undefined),
-    ]).then(([dash, revList]) => {
-      if (active) {
-        setStaffKpis(dash.staffKpis);
-        setReviews(revList);
-        setLoading(false);
-      }
-    });
+    loadKpi();
+
+    const onBranchChanged = () => setBranchId(getAdminBranchFilter() || '');
+    window.addEventListener('pawfect:live-update', loadKpi);
+    window.addEventListener('pawfect:branch-filter-changed', onBranchChanged);
     return () => {
       active = false;
+      window.removeEventListener('pawfect:live-update', loadKpi);
+      window.removeEventListener('pawfect:branch-filter-changed', onBranchChanged);
     };
   }, [period, branchId]);
 

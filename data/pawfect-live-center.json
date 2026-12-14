@@ -1,0 +1,865 @@
+{
+  "version": 1,
+  "branches": [
+    {
+      "id": "br-q1",
+      "code": "PAW-Q1",
+      "name": "Pawfect Care Quận 1 — Flagship Spa & Clinic",
+      "phone": "0901234567",
+      "email": "quan1@pawfectcare.vn",
+      "address": "128 Nguyễn Thị Minh Khai, Phường Võ Thị Sáu, Quận 1",
+      "city": "TP. Hồ Chí Minh",
+      "openTime": "08:30",
+      "closeTime": "20:30",
+      "maxBathTubs": 5,
+      "maxGroomingTables": 5,
+      "maxVetRooms": 2,
+      "maxHotelCages": 16,
+      "isActive": true
+    },
+    {
+      "id": "br-td",
+      "code": "PAW-TD",
+      "name": "Pawfect Care Thảo Điền — Pet Boutique & Hotel",
+      "phone": "0901234888",
+      "email": "thaodien@pawfectcare.vn",
+      "address": "45 Xuân Thủy, Phường Thảo Điền, TP. Thủ Đức",
+      "city": "TP. Hồ Chí Minh",
+      "openTime": "08:30",
+      "closeTime": "21:00",
+      "maxBathTubs": 4,
+      "maxGroomingTables": 4,
+      "maxVetRooms": 2,
+      "maxHotelCages": 24,
+      "isActive": true
+    },
+    {
+      "id": "br-q7",
+      "code": "PAW-Q7",
+      "name": "Pawfect Care Phú Mỹ Hưng — Quận 7",
+      "phone": "0901234999",
+      "email": "quan7@pawfectcare.vn",
+      "address": "88 Nguyễn Lương Bằng, Phú Mỹ Hưng, Quận 7",
+      "city": "TP. Hồ Chí Minh",
+      "openTime": "08:30",
+      "closeTime": "20:30",
+      "maxBathTubs": 4,
+      "maxGroomingTables": 4,
+      "maxVetRooms": 2,
+      "maxHotelCages": 18,
+      "isActive": true
+    }
+  ],
+  "users": [
+    {
+      "id": "staff-1",
+      "phone": "0900000001",
+      "isPhoneVerified": true,
+      "email": "admin@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": "e4e3c7234bf265de3171e112747117e50e879003ac9b1742519b7b5f40be5165",
+      "fullName": "Nguyễn Minh Quân",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "ADMIN",
+      "isActive": true,
+      "branchId": null,
+      "staffTitle": "Nguyễn Minh Quân (Chủ chuỗi)",
+      "specialties": [
+        "Điều Phối Quầy & POS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": null,
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:27:21.434Z"
+    },
+    {
+      "id": "staff-2",
+      "phone": "0900000002",
+      "isPhoneVerified": true,
+      "email": "letan.q1@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "Trần Khánh Linh",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "RECEPTIONIST",
+      "isActive": true,
+      "branchId": "br-q1",
+      "staffTitle": "Trần Khánh Linh (Lễ tân Q1)",
+      "specialties": [
+        "Điều Phối Quầy & POS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-q1",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-3",
+      "phone": "0900000003",
+      "isPhoneVerified": true,
+      "email": "groomer.q1@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "Lê Ngọc Mai",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "GROOMER",
+      "isActive": true,
+      "branchId": "br-q1",
+      "staffTitle": "Lê Ngọc Mai (Groomer Q1)",
+      "specialties": [
+        "Teddy Bear Poodle",
+        "Spa Mèo Không Stress"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-q1",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-4",
+      "phone": "0900000004",
+      "isPhoneVerified": true,
+      "email": "vet.q1@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "BS. Đỗ Hoàng Nam",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "VET",
+      "isActive": true,
+      "branchId": "br-q1",
+      "staffTitle": "BS. Đỗ Hoàng Nam (Thú y Q1)",
+      "specialties": [
+        "Nội Khoa & Da Liễu",
+        "Cấp Cứu SOS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-q1",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-5",
+      "phone": "0900000012",
+      "isPhoneVerified": true,
+      "email": "letan.td@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "Võ Ngọc Hân",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "RECEPTIONIST",
+      "isActive": true,
+      "branchId": "br-td",
+      "staffTitle": "Võ Ngọc Hân (Lễ tân TĐ)",
+      "specialties": [
+        "Điều Phối Quầy & POS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-td",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-6",
+      "phone": "0900000013",
+      "isPhoneVerified": true,
+      "email": "groomer.td@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "Phạm Minh Khôi",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "GROOMER",
+      "isActive": true,
+      "branchId": "br-td",
+      "staffTitle": "Phạm Minh Khôi (Groomer TĐ)",
+      "specialties": [
+        "Teddy Bear Poodle",
+        "Spa Mèo Không Stress"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-td",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-7",
+      "phone": "0900000014",
+      "isPhoneVerified": true,
+      "email": "vet.td@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "BS. Trần Thảo Nguyên",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "VET",
+      "isActive": true,
+      "branchId": "br-td",
+      "staffTitle": "BS. Trần Thảo Nguyên (Thú y TĐ)",
+      "specialties": [
+        "Nội Khoa & Da Liễu",
+        "Cấp Cứu SOS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-td",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-8",
+      "phone": "0900000022",
+      "isPhoneVerified": true,
+      "email": "letan.q7@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "Đặng Bích Phương",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "RECEPTIONIST",
+      "isActive": true,
+      "branchId": "br-q7",
+      "staffTitle": "Đặng Bích Phương (Lễ tân Q7)",
+      "specialties": [
+        "Điều Phối Quầy & POS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-q7",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-9",
+      "phone": "0900000023",
+      "isPhoneVerified": true,
+      "email": "groomer.q7@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "Hoàng Tuấn Kiệt",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "GROOMER",
+      "isActive": true,
+      "branchId": "br-q7",
+      "staffTitle": "Hoàng Tuấn Kiệt (Groomer Q7)",
+      "specialties": [
+        "Teddy Bear Poodle",
+        "Spa Mèo Không Stress"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-q7",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "staff-10",
+      "phone": "0900000024",
+      "isPhoneVerified": true,
+      "email": "vet.q7@pawfectcare.vn",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$b4f55cc4c69231cca0b9a72949f118c2$6f3e582d0990a1750625996c9daa501f73afc60f0345a053f945fbb476475f83f3a4599e07fb9eb0def9ed16ff9658e1bd4f77931bba4da60b3434b256412205",
+      "refreshTokenHash": null,
+      "fullName": "BS. Vũ Quốc Bảo",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "VET",
+      "isActive": true,
+      "branchId": "br-q7",
+      "staffTitle": "BS. Vũ Quốc Bảo (Thú y Q7)",
+      "specialties": [
+        "Nội Khoa & Da Liễu",
+        "Cấp Cứu SOS"
+      ],
+      "ratingAvg": 4.96,
+      "defaultBranchId": "br-q7",
+      "pawCoins": 0,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "cust-1",
+      "phone": "0912345678",
+      "isPhoneVerified": true,
+      "email": "me.mochi@gmail.com",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$2cbe462b135dedea9e882df4a9d8e030$fa0893ea9204ded52722e164a4486afe0b577965b5fd323038b0b219adb491efaa70fb445889decf6906a34c71211cea034235c30f5d42c7762d66d58e1e9a57",
+      "refreshTokenHash": null,
+      "fullName": "Phạm Thảo Vy",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "CUSTOMER",
+      "isActive": true,
+      "branchId": null,
+      "staffTitle": null,
+      "specialties": [],
+      "ratingAvg": null,
+      "defaultBranchId": "br-q1",
+      "pawCoins": 340,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [
+        {
+          "id": "addr-home-1",
+          "label": "Nhà riêng",
+          "recipientName": "Phạm Thảo Vy",
+          "recipientPhone": "0912345678",
+          "fullAddress": "Căn hộ B18-06, Vinhomes Golden River, Số 2 Tôn Đức Thắng",
+          "wardDistrict": "Phường Bến Nghé, Quận 1",
+          "city": "TP. Hồ Chí Minh",
+          "note": "Gửi sảnh lễ tân Aqua 2",
+          "isDefault": true
+        }
+      ],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "cust-2",
+      "phone": "0912345679",
+      "isPhoneVerified": true,
+      "email": "ba.mochi@gmail.com",
+      "googleId": null,
+      "authProvider": "LOCAL",
+      "passwordHash": "scrypt$2cbe462b135dedea9e882df4a9d8e030$fa0893ea9204ded52722e164a4486afe0b577965b5fd323038b0b219adb491efaa70fb445889decf6906a34c71211cea034235c30f5d42c7762d66d58e1e9a57",
+      "refreshTokenHash": null,
+      "fullName": "Hoàng Gia Bảo",
+      "avatarUrl": null,
+      "birthDate": null,
+      "role": "CUSTOMER",
+      "isActive": true,
+      "branchId": null,
+      "staffTitle": null,
+      "specialties": [],
+      "ratingAvg": null,
+      "defaultBranchId": "br-q1",
+      "pawCoins": 180,
+      "notifyMedication": true,
+      "notifySmartPantry": true,
+      "notifySpaRealtime": true,
+      "savedAddresses": [],
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "lastLoginAt": "2026-12-14T04:26:10.057Z"
+    }
+  ],
+  "pets": [
+    {
+      "id": "pet-mochi",
+      "ownerId": "cust-1",
+      "ownerName": "Phạm Thảo Vy",
+      "ownerPhone": "0912345678",
+      "name": "Mochi",
+      "species": "DOG",
+      "breed": "Toy Poodle",
+      "gender": "FEMALE",
+      "birthDate": "2024-05-15T00:00:00.000Z",
+      "weightKg": 3.8,
+      "coatLength": "LONG",
+      "isNeutered": true,
+      "avatarUrl": null,
+      "equippedFrameCode": "PINK_RIBBON_SPA",
+      "personalityTags": [
+        "Ưa nịnh",
+        "Thích gãi bụng",
+        "Mắt long lanh"
+      ],
+      "qrTagCode": "PAWTAG-MOCHI-001",
+      "emergencyContactNote": "Bé dị ứng thịt gà! Xin gọi giúp Ba Mẹ bé nếu bé đi lạc.",
+      "weightLogs": [
+        {
+          "id": "w1",
+          "weightKg": 2.9,
+          "recordedAt": "2025-12-01T00:00:00.000Z",
+          "note": "Tiêm nhắc"
+        },
+        {
+          "id": "w2",
+          "weightKg": 3.4,
+          "recordedAt": "2026-06-01T00:00:00.000Z",
+          "note": "Tắm hè"
+        },
+        {
+          "id": "w3",
+          "weightKg": 3.8,
+          "recordedAt": "2026-11-15T00:00:00.000Z",
+          "note": "Khỏe mạnh"
+        }
+      ],
+      "allergies": [
+        {
+          "id": "al-1",
+          "category": "FOOD",
+          "allergenName": "Thịt gà",
+          "severity": "SEVERE",
+          "reactionNote": "Mẩn đỏ bụng và ngứa tai."
+        }
+      ],
+      "coOwners": [
+        {
+          "id": "co-1",
+          "relationLabel": "Ba Gia Bảo",
+          "role": "FAMILY_MEMBER",
+          "inviteCode": "FAM-MOCHI-DAD",
+          "acceptedAt": "2026-01-10T00:00:00.000Z",
+          "memberName": "Hoàng Gia Bảo",
+          "memberPhone": "0912345679"
+        }
+      ],
+      "unlockedBadges": [
+        {
+          "code": "PINK_RIBBON_SPA",
+          "name": "Nơ Hồng Thơm Phức",
+          "iconEmoji": "🎀"
+        }
+      ],
+      "preferredStyleSummary": "Teddy Bear Mặt Gấu Bông Tròn • Lưỡi 6mm • Hương Đào Sữa",
+      "internalNotes": [
+        {
+          "id": "in-1",
+          "warningTag": "Sợ tiếng máy sấy mạnh",
+          "content": "Bật máy sấy nấc nhẹ vùng đầu và đeo chụp tai chống ồn thì Mochi nằm rất ngoan.",
+          "isPinned": true,
+          "authorName": "Lê Ngọc Mai (Groomer Q1)",
+          "createdAt": "2026-12-14T04:26:10.057Z"
+        }
+      ]
+    },
+    {
+      "id": "pet-bo",
+      "ownerId": "cust-1",
+      "ownerName": "Phạm Thảo Vy",
+      "ownerPhone": "0912345678",
+      "name": "Bơ",
+      "species": "CAT",
+      "breed": "Anh Lông Ngắn",
+      "gender": "MALE",
+      "birthDate": "2023-11-20T00:00:00.000Z",
+      "weightKg": 4.6,
+      "coatLength": "SHORT",
+      "isNeutered": true,
+      "avatarUrl": null,
+      "equippedFrameCode": "BRAVE_VACCINE_HERO",
+      "personalityTags": [
+        "Trầm tính",
+        "Mê súp cá hồi",
+        "Nằm im khi tắm"
+      ],
+      "qrTagCode": "PAWTAG-BO-002",
+      "emergencyContactNote": "Mèo nhà nhút nhát, xin giữ bé nơi kín gió và gọi giúp chủ.",
+      "weightLogs": [
+        {
+          "id": "wb1",
+          "weightKg": 3.9,
+          "recordedAt": "2025-11-01T00:00:00.000Z",
+          "note": "1 tuổi"
+        },
+        {
+          "id": "wb2",
+          "weightKg": 4.6,
+          "recordedAt": "2026-11-20T00:00:00.000Z",
+          "note": "Tròn ủm"
+        }
+      ],
+      "allergies": [],
+      "coOwners": [
+        {
+          "id": "co-2",
+          "relationLabel": "Ba Gia Bảo",
+          "role": "FAMILY_MEMBER",
+          "inviteCode": "FAM-BO-DAD",
+          "acceptedAt": "2026-01-10T00:00:00.000Z",
+          "memberName": "Hoàng Gia Bảo",
+          "memberPhone": "0912345679"
+        }
+      ],
+      "unlockedBadges": [
+        {
+          "code": "BRAVE_VACCINE_HERO",
+          "name": "Dũng Sĩ Tiêm Phòng",
+          "iconEmoji": "🛡️"
+        }
+      ],
+      "preferredStyleSummary": "Tắm thảo dược bạc hà & chải lông rụng",
+      "internalNotes": []
+    }
+  ],
+  "spaAppointments": [
+    {
+      "id": "appt-mochi-q1",
+      "bookingCode": "SPA-Q1-1088",
+      "branchId": "br-q1",
+      "branchName": "Pawfect Care Quận 1 — Flagship Spa & Clinic",
+      "customerId": "cust-1",
+      "customerName": "Phạm Thảo Vy",
+      "customerPhone": "0912345678",
+      "petId": "pet-mochi",
+      "petName": "Mochi",
+      "petSpecies": "DOG",
+      "petBreed": "Toy Poodle",
+      "petWeightKg": 3.8,
+      "petCoatLength": "LONG",
+      "serviceId": "srv-full-groom",
+      "serviceName": "Trọn Gói Tắm Dưỡng & Cắt Tỉa Tạo Kiểu Hàn Quốc",
+      "serviceEmoji": "✂️",
+      "assignedStaffUserId": "staff-3",
+      "assignedStaffName": "Lê Ngọc Mai",
+      "groomingStyleName": "Teddy Bear Mặt Gấu Bông Tròn",
+      "scheduledAt": "2026-12-14T02:30:00.000Z",
+      "estimatedEndAt": "2026-12-14T04:45:00.000Z",
+      "estimatedDurationMin": 135,
+      "status": "IN_PROGRESS",
+      "currentSpaStage": "BATHING",
+      "originalPriceVnd": 385000,
+      "happyHourDiscountVnd": 58000,
+      "finalPriceVnd": 327000,
+      "customerNote": "Xịt hương Đào sữa nhẹ nhàng cho bé nhé ạ",
+      "beforeImageUrl": "before-mochi",
+      "afterImageUrl": null,
+      "preCheck": {
+        "id": "pc-seed-1",
+        "flags": [
+          "NORMAL_HEALTHY",
+          "MATTED_FUR"
+        ],
+        "photoUrls": [],
+        "staffNote": "Lông sau tai bé hơi rối nhẹ, cô Mai xịt dưỡng gỡ rối êm trước khi tắm nhé!",
+        "referToVet": false,
+        "customerConfirmedAt": null,
+        "createdAt": "2026-12-14T04:26:10.057Z"
+      },
+      "trackingSteps": [],
+      "spaReportCard": null,
+      "savedFormula": null,
+      "petInternalNotes": [
+        {
+          "id": "in-1",
+          "warningTag": "Sợ tiếng máy sấy mạnh",
+          "content": "Bật máy sấy nấc nhẹ vùng đầu và đeo chụp tai chống ồn thì Mochi nằm rất ngoan.",
+          "isPinned": true,
+          "authorName": "Lê Ngọc Mai (Groomer Q1)",
+          "createdAt": "2026-12-14T04:26:10.057Z"
+        }
+      ]
+    },
+    {
+      "id": "appt-bo-td",
+      "bookingCode": "SPA-TD-2045",
+      "branchId": "br-td",
+      "branchName": "Pawfect Care Thảo Điền — Pet Boutique & Hotel",
+      "customerId": "cust-1",
+      "customerName": "Phạm Thảo Vy",
+      "customerPhone": "0912345678",
+      "petId": "pet-bo",
+      "petName": "Bơ",
+      "petSpecies": "CAT",
+      "petBreed": "Anh Lông Ngắn",
+      "petWeightKg": 4.6,
+      "petCoatLength": "SHORT",
+      "serviceId": "srv-bath",
+      "serviceName": "Tắm Thảo Dược & Vệ Sinh 8 Bước",
+      "serviceEmoji": "🫧",
+      "assignedStaffUserId": "staff-6",
+      "assignedStaffName": "Phạm Minh Khôi",
+      "groomingStyleName": "Chải lông rụng & tắm bọt bạc hà",
+      "scheduledAt": "2026-12-14T06:30:00.000Z",
+      "estimatedEndAt": "2026-12-14T07:30:00.000Z",
+      "estimatedDurationMin": 60,
+      "status": "CONFIRMED",
+      "currentSpaStage": "CHECKED_IN",
+      "originalPriceVnd": 180000,
+      "happyHourDiscountVnd": 27000,
+      "finalPriceVnd": 153000,
+      "customerNote": "Cơ sở Thảo Điền đón bé lúc 13:30",
+      "beforeImageUrl": null,
+      "afterImageUrl": null,
+      "preCheck": null,
+      "trackingSteps": [],
+      "spaReportCard": null,
+      "savedFormula": null,
+      "petInternalNotes": []
+    },
+    {
+      "id": "appt-corgi-q7",
+      "bookingCode": "SPA-Q7-3099",
+      "branchId": "br-q7",
+      "branchName": "Pawfect Care Phú Mỹ Hưng — Quận 7",
+      "customerId": "cust-2",
+      "customerName": "Hoàng Gia Bảo",
+      "customerPhone": "0912345679",
+      "petId": "pet-mochi",
+      "petName": "Mochi",
+      "petSpecies": "DOG",
+      "petBreed": "Toy Poodle",
+      "petWeightKg": 3.8,
+      "petCoatLength": "LONG",
+      "serviceId": "srv-bath",
+      "serviceName": "Tắm Thảo Dược & Vệ Sinh 8 Bước",
+      "serviceEmoji": "🫧",
+      "assignedStaffUserId": "staff-9",
+      "assignedStaffName": "Hoàng Tuấn Kiệt",
+      "groomingStyleName": "Tắm dưỡng thảo dược",
+      "scheduledAt": "2026-12-14T08:30:00.000Z",
+      "estimatedEndAt": "2026-12-14T09:30:00.000Z",
+      "estimatedDurationMin": 60,
+      "status": "CONFIRMED",
+      "currentSpaStage": "CHECKED_IN",
+      "originalPriceVnd": 198000,
+      "happyHourDiscountVnd": 0,
+      "finalPriceVnd": 198000,
+      "customerNote": "Cơ sở Phú Mỹ Hưng Quận 7",
+      "beforeImageUrl": null,
+      "afterImageUrl": null,
+      "preCheck": null,
+      "trackingSteps": [],
+      "spaReportCard": null,
+      "savedFormula": null,
+      "petInternalNotes": [
+        {
+          "id": "in-1",
+          "warningTag": "Sợ tiếng máy sấy mạnh",
+          "content": "Bật máy sấy nấc nhẹ vùng đầu và đeo chụp tai chống ồn thì Mochi nằm rất ngoan.",
+          "isPinned": true,
+          "authorName": "Lê Ngọc Mai (Groomer Q1)",
+          "createdAt": "2026-12-14T04:26:10.057Z"
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-q1-seed",
+      "orderCode": "SHP-Q1-8801",
+      "branchId": "br-q1",
+      "branchName": "Pawfect Care Quận 1 — Flagship Spa & Clinic",
+      "customerName": "Phạm Thảo Vy",
+      "customerPhone": "0912345678",
+      "forPetName": "Mochi",
+      "linkedSpaBookingCode": "SPA-Q1-1088",
+      "linkedSpaPickupTime": "2026-12-14T05:26:10.060Z",
+      "fulfillmentType": "SPA_PICKUP_BUNDLE",
+      "status": "PENDING",
+      "paymentMethod": "VIETQR",
+      "paymentStatus": "UNPAID",
+      "subtotalVnd": 395000,
+      "discountVnd": 20000,
+      "shippingFeeVnd": 0,
+      "totalVnd": 375000,
+      "vietQrImageUrl": "https://img.vietqr.io/image/MB-0000123456789-compact2.png?amount=375000&addInfo=PAWFECT%20SHP-Q1-8801&accountName=TRUNG%20TAM%20THU%20CUNG%20PAWFECT%20CARE",
+      "vietQrTransferContent": "PAWFECT SHP-Q1-8801",
+      "createdAt": "2026-12-14T04:26:10.057Z",
+      "items": [
+        {
+          "productId": "prd-salmon",
+          "productName": "Hạt Cá Hồi Hữu Cơ Mượt Lông Poodle (Không Gà) 2kg",
+          "quantity": 1,
+          "unitPriceVnd": 395000,
+          "safetyFlagSnapshot": "SAFE_MATCH"
+        }
+      ]
+    }
+  ],
+  "sosAlerts": [],
+  "medicalRecords": [
+    {
+      "id": "med-mochi-q1",
+      "branchId": "br-q1",
+      "customerId": "cust-1",
+      "petId": "pet-mochi",
+      "petName": "Mochi",
+      "vetName": "BS. Đỗ Hoàng Nam",
+      "visitDate": "2026-12-12T04:26:10.060Z",
+      "weightAtVisitKg": 3.8,
+      "temperatureC": 38.5,
+      "symptoms": "Ngứa tai trái và mẩn đỏ nhẹ vùng bụng.",
+      "diagnosis": "Viêm da kích ứng dị ứng thực phẩm nhẹ",
+      "treatmentNotes": "Uống thuốc giảm ngứa sau ăn & kiêng tuyệt đối thịt gà.",
+      "attachmentUrls": [],
+      "nextFollowUpDate": "2026-12-19T04:26:10.060Z",
+      "generalAdvice": "Chuyển sang dùng Hạt Y Tế Thủy Phân Royal Canin Hypoallergenic.",
+      "recommendedProductIds": [
+        "VET-DOG-DERMA-15KG"
+      ],
+      "todayDoseSchedule": [
+        {
+          "prescriptionItemId": "pi-1",
+          "medicineName": "Apoquel 3.6mg (Giảm ngứa dị ứng da)",
+          "dosageInstruction": "1/2 viên nén trộn pate sau ăn",
+          "scheduledDate": "2026-12-14",
+          "scheduledTime": "08:00",
+          "isCompleted": true,
+          "completedByName": "Hoàng Gia Bảo",
+          "completedAt": "2026-12-14T08:05:00.000Z"
+        },
+        {
+          "prescriptionItemId": "pi-2",
+          "medicineName": "Apoquel 3.6mg (Giảm ngứa dị ứng da)",
+          "dosageInstruction": "1/2 viên nén trộn pate sau ăn",
+          "scheduledDate": "2026-12-14",
+          "scheduledTime": "20:00",
+          "isCompleted": false,
+          "completedByName": null,
+          "completedAt": null
+        }
+      ],
+      "followUpCheck": {
+        "id": "fu-seed-1",
+        "dueAt": "2026-12-14T04:26:10.057Z",
+        "promptQuestion": "Sau 3 ngày uống thuốc, vùng da bụng của bé Mochi hôm nay đã bớt đỏ ngứa chưa ạ?",
+        "ownerReplyNote": null,
+        "ownerPhotoUrls": [],
+        "vetFeedbackNote": null,
+        "repliedAt": null
+      }
+    }
+  ],
+  "hotelSessions": [
+    {
+      "appointmentId": "hotel-bo-td",
+      "branchId": "br-td",
+      "customerId": "cust-1",
+      "bookingCode": "HTL-TD-88",
+      "cageCode": "VIP-02",
+      "branchName": "Pawfect Care Thảo Điền — Pet Boutique & Hotel",
+      "petId": "pet-bo",
+      "petName": "Bơ",
+      "petSpecies": "CAT",
+      "petBreed": "Anh Lông Ngắn",
+      "ownerName": "Phạm Thảo Vy",
+      "checkInDate": "2026-12-13T04:26:10.060Z",
+      "checkOutDate": "2026-12-16T04:26:10.060Z",
+      "diaries": [
+        {
+          "id": "diary-seed-1",
+          "diaryDate": "2026-12-14T04:26:10.057Z",
+          "mediaUrl": "/uploads/boarding-diary/bo-playing.mp4",
+          "appetiteStatus": "Ăn sạch bát hạt cá hồi & pate tươi ngon lành",
+          "pottyStatus": "Đi vệ sinh trong thau cát đậu nành khuôn đẹp",
+          "moodStatus": "Nằm phơi bụng thư giãn & chơi cần câu lông vũ rất vui",
+          "staffCaption": "Phòng VIP-02 Thảo Điền mát 26 độ, Bơ quấn các cô đòi gãi cằm suốt thôi ạ!"
+        }
+      ],
+      "remoteTreatsSent": []
+    }
+  ],
+  "notifications": [
+    {
+      "id": "ntf-seed-1",
+      "eventType": "SPA_STAGE_UPDATED",
+      "title": "[PAW-Q1] Bé Mochi đang ở Bước 2/5: Đang tắm bọt thảo dược",
+      "body": "Master Groomer Lê Ngọc Mai đang massage bọt yến mạch cho Mochi tại Cơ sở Quận 1.",
+      "rawCategory": "SPA_PROGRESS",
+      "branchId": "br-q1",
+      "branchName": "Pawfect Care Quận 1 — Flagship Spa & Clinic",
+      "targetUserIds": [
+        "cust-1",
+        "cust-2"
+      ],
+      "targetRoles": [
+        "ADMIN",
+        "RECEPTIONIST",
+        "GROOMER"
+      ],
+      "actorName": "Lê Ngọc Mai",
+      "actorRole": "GROOMER",
+      "deepLinkWeb": "/spa-board",
+      "deepLinkMobile": "/(tabs)/spa-tracker",
+      "readByUserIds": [],
+      "createdAt": "2026-12-14T04:26:10.057Z"
+    },
+    {
+      "id": "ntf-seed-2",
+      "eventType": "SPA_APPOINTMENT_CREATED",
+      "title": "[PAW-TD] Lịch hẹn mới SPA-TD-2045 • Bé Bơ (13:30)",
+      "body": "Lịch tắm thảo dược của bé Bơ tại Cơ sở Thảo Điền đã được xác nhận.",
+      "rawCategory": "SPA_PROGRESS",
+      "branchId": "br-td",
+      "branchName": "Pawfect Care Thảo Điền — Pet Boutique & Hotel",
+      "targetUserIds": [
+        "cust-1"
+      ],
+      "targetRoles": [
+        "ADMIN",
+        "RECEPTIONIST",
+        "GROOMER"
+      ],
+      "actorName": "Phạm Thảo Vy",
+      "actorRole": "CUSTOMER",
+      "deepLinkWeb": "/calendar",
+      "deepLinkMobile": "/(tabs)/spa-tracker",
+      "readByUserIds": [],
+      "createdAt": "2026-12-14T04:26:10.057Z"
+    }
+  ]
+}

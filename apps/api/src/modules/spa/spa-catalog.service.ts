@@ -10,6 +10,7 @@ import {
   SpaServiceCatalogDto,
 } from '@pawfect/shared';
 import { PetSpecies as PrismaSpecies, ServiceCategory as PrismaCategory } from '@prisma/client';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 function parseHhMmToMinutes(hhmm: string): number {
@@ -25,9 +26,15 @@ function formatMinutesToHhMm(totalMin: number): string {
 
 @Injectable()
 export class SpaCatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly liveAdapter: LiveModulesAdapterService,
+  ) {}
 
   async listSpaServices(): Promise<SpaServiceCatalogDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listSpaServices();
+    }
     const services = await this.prisma.serviceCatalog.findMany({
       where: {
         isActive: true,
@@ -65,6 +72,9 @@ export class SpaCatalogService {
   }
 
   async listLookbookStyles(species?: string): Promise<GroomingStyleDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listLookbookStyles(species);
+    }
     const validSpecies =
       species === PetSpecies.DOG || species === PetSpecies.CAT
         ? (species as unknown as PrismaSpecies)
@@ -91,6 +101,9 @@ export class SpaCatalogService {
   }
 
   async listBranchGroomers(branchId: string) {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listBranchGroomers(branchId);
+    }
     const profiles = await this.prisma.staffProfile.findMany({
       where: {
         branchId,

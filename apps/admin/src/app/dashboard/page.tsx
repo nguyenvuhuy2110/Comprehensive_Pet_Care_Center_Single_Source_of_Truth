@@ -11,6 +11,7 @@ import {
   FALLBACK_BRANCHES_LIST,
   fetchExecutiveDashboard,
 } from '@/lib/analytics-admin-client';
+import { getAdminBranchFilter, setAdminBranchFilter } from '@/lib/live-admin-sync';
 
 const PERIOD_OPTIONS: { value: AnalyticsPeriod; label: string }[] = [
   { value: '7D', label: '7 ngày qua' },
@@ -35,7 +36,7 @@ function formatCompactVnd(amount: number): string {
 
 export default function ExecutiveDashboardPage() {
   const [period, setPeriod] = useState<AnalyticsPeriod>('30D');
-  const [branchId, setBranchId] = useState<string>('');
+  const [branchId, setBranchId] = useState<string>(() => getAdminBranchFilter() || '');
   const [dashboard, setDashboard] = useState<ExecutiveDashboardDto | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [hoveredDayIso, setHoveredDayIso] = useState<string | null>(null);
@@ -44,15 +45,24 @@ export default function ExecutiveDashboardPage() {
 
   useEffect(() => {
     let active = true;
+    const loadDash = () => {
+      fetchExecutiveDashboard(period, branchId || undefined).then((data) => {
+        if (active) {
+          setDashboard(data);
+          setLoading(false);
+        }
+      });
+    };
     setLoading(true);
-    fetchExecutiveDashboard(period, branchId || undefined).then((data) => {
-      if (active) {
-        setDashboard(data);
-        setLoading(false);
-      }
-    });
+    loadDash();
+
+    const onBranchChanged = () => setBranchId(getAdminBranchFilter() || '');
+    window.addEventListener('pawfect:live-update', loadDash);
+    window.addEventListener('pawfect:branch-filter-changed', onBranchChanged);
     return () => {
       active = false;
+      window.removeEventListener('pawfect:live-update', loadDash);
+      window.removeEventListener('pawfect:branch-filter-changed', onBranchChanged);
     };
   }, [period, branchId]);
 

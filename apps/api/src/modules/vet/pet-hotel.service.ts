@@ -14,6 +14,7 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { VetSosGateway } from './vet-sos.gateway';
 
@@ -22,6 +23,7 @@ export class PetHotelService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: VetSosGateway,
+    private readonly liveAdapter: LiveModulesAdapterService,
   ) {}
 
   async bookHotelStay(
@@ -72,6 +74,9 @@ export class PetHotelService {
     user: RequestUser,
     branchId?: string,
   ): Promise<BoardingSessionCardDto[]> {
+    if (!this.prisma.isDatabaseConnected) {
+      return this.liveAdapter.listHotelSessions(user, branchId);
+    }
     const isStaff = user.role !== UserRole.CUSTOMER;
     const appts = await this.prisma.appointment.findMany({
       where: {

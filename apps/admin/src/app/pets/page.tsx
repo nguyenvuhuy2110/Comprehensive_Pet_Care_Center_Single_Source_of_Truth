@@ -19,6 +19,13 @@ export default function StaffPetProfilesPage() {
 
   useEffect(() => {
     void loadPets('');
+    const onLive = () => void loadPets(search);
+    window.addEventListener('pawfect:live-update', onLive);
+    window.addEventListener('pawfect:branch-filter-changed', onLive);
+    return () => {
+      window.removeEventListener('pawfect:live-update', onLive);
+      window.removeEventListener('pawfect:branch-filter-changed', onLive);
+    };
   }, []);
 
   async function loadPets(query: string) {

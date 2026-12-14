@@ -15,6 +15,7 @@ import {
   fetchStaffAccountsApi,
   updateStaffAccountStatusApi,
 } from '@/lib/api-client';
+import { getAdminBranchFilter } from '@/lib/live-admin-sync';
 
 export default function StaffAccountsRbacPage() {
   const [staffList, setStaffList] = useState<StaffAccountSummaryDto[]>([]);
@@ -31,11 +32,22 @@ export default function StaffAccountsRbacPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchStaffAccountsApi(), fetchBranches()]).then(([st, br]) => {
-      setStaffList(st);
-      setBranches(br);
-      if (br.length > 0) setBranchId(br[0].id);
-    });
+    const loadStaff = () => {
+      Promise.all([fetchStaffAccountsApi(), fetchBranches()]).then(([st, br]) => {
+        const bf = getAdminBranchFilter();
+        setStaffList(bf ? st.filter((x) => x.role === UserRole.ADMIN || x.branchId === bf) : st);
+        setBranches(br);
+        if (br.length > 0 && !bf) setBranchId(br[0].id);
+        else if (bf) setBranchId(bf);
+      });
+    };
+    loadStaff();
+    window.addEventListener('pawfect:live-update', loadStaff);
+    window.addEventListener('pawfect:branch-filter-changed', loadStaff);
+    return () => {
+      window.removeEventListener('pawfect:live-update', loadStaff);
+      window.removeEventListener('pawfect:branch-filter-changed', loadStaff);
+    };
   }, []);
 
   async function handleCreateStaff(e: React.FormEvent) {

@@ -3,15 +3,21 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BedDouble, CalendarDays, HeartHandshake, QrCode, ShoppingBag } from 'lucide-react';
-import { AuthUserProfileDto } from '@pawfect/shared';
+import { AuthUserProfileDto, LiveCenterSnapshotDto } from '@pawfect/shared';
 import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import { getStoredAdminUser } from '@/lib/api-client';
+import { fetchLiveAdminSnapshot } from '@/lib/live-admin-sync';
 
 export default function ReceptionWorkspacePage() {
   const [user, setUser] = useState<AuthUserProfileDto | null>(null);
+  const [liveSnap, setLiveSnap] = useState<LiveCenterSnapshotDto | null>(null);
 
   useEffect(() => {
     setUser(getStoredAdminUser());
+    const loadSnap = () => void fetchLiveAdminSnapshot().then((s) => s && setLiveSnap(s));
+    loadSnap();
+    window.addEventListener('pawfect:live-update', loadSnap);
+    return () => window.removeEventListener('pawfect:live-update', loadSnap);
   }, []);
 
   const cards = [
@@ -72,6 +78,22 @@ export default function ReceptionWorkspacePage() {
             khách của <strong>{user?.branchName || 'cơ sở trực thuộc'}</strong> (không hiển thị các
             trang tài chính quản trị chuỗi hay kê đơn bác sĩ).
           </p>
+          {liveSnap && (
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              <div className="rounded-2xl bg-peach-soft/60 px-4 py-3">
+                <p className="text-[11px] font-bold text-cocoa-latte">Lịch Spa cơ sở</p>
+                <p className="text-xl font-extrabold text-cocoa">{liveSnap.spaAppointments.length}</p>
+              </div>
+              <div className="rounded-2xl bg-biscuit-soft/70 px-4 py-3">
+                <p className="text-[11px] font-bold text-cocoa-latte">Đơn POS / Đón bé</p>
+                <p className="text-xl font-extrabold text-cocoa">{liveSnap.orders.length}</p>
+              </div>
+              <div className="rounded-2xl bg-mint-soft/70 px-4 py-3">
+                <p className="text-[11px] font-bold text-cocoa-latte">Thông báo chưa đọc</p>
+                <p className="text-xl font-extrabold text-mint-dark">{liveSnap.unreadNotificationCount}</p>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">

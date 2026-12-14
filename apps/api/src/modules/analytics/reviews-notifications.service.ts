@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   CreateServiceReviewInput,
@@ -19,11 +20,15 @@ import {
   resolveNotificationCategoryMeta,
 } from '@pawfect/shared';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class ReviewsNotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly liveAdapter?: LiveModulesAdapterService,
+  ) {}
 
   private mapReviewDto(review: {
     id: string;
@@ -86,6 +91,9 @@ export class ReviewsNotificationsService {
     staffProfileId?: string;
     limit?: number;
   }): Promise<ServiceReviewDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listReviews({ branchId: filters?.branchId });
+    }
     const take = Math.min(Math.max(filters?.limit || 30, 1), 100);
     const reviews = await this.prisma.review.findMany({
       where: {
@@ -124,6 +132,9 @@ export class ReviewsNotificationsService {
   async listCustomerReviewableAppointments(
     user: RequestUser,
   ): Promise<ReviewableAppointmentDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listReviewableAppointments(user);
+    }
     const appointments = await this.prisma.appointment.findMany({
       where: {
         status: 'COMPLETED',
@@ -198,6 +209,10 @@ export class ReviewsNotificationsService {
     user: RequestUser,
     input: CreateServiceReviewInput,
   ): Promise<{ review: ServiceReviewDto; bonusCoinsEarned: number; newPawCoinsBalance: number }> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      const review = this.liveAdapter.createServiceReview(user, input);
+      return { review, bonusCoinsEarned: 5, newPawCoinsBalance: 375 };
+    }
     const appt = await this.prisma.appointment.findUnique({
       where: { id: input.appointmentId },
       include: {
@@ -343,6 +358,9 @@ export class ReviewsNotificationsService {
   // ============================================================================
 
   async getNotificationCenter(user: RequestUser): Promise<NotificationCenterResponseDto> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.getNotificationCenter(user);
+    }
     const [storedNotifications, upcomingCareReminders, lowPantryTrackers, activeBirthdayBoxes] =
       await Promise.all([
         this.prisma.notification.findMany({

@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AdvanceSpaStageInput,
@@ -30,6 +31,7 @@ import {
 } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { RequestUser } from '../../common/auth/auth.decorators';
+import { LiveModulesAdapterService } from '../../common/live-center/live-modules-adapter.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { SpaTrackerGateway } from './spa-tracker.gateway';
 
@@ -38,6 +40,7 @@ export class SpaOperationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: SpaTrackerGateway,
+    @Optional() private readonly liveAdapter?: LiveModulesAdapterService,
   ) {}
 
   private isStaff(role: UserRole): boolean {
@@ -219,6 +222,9 @@ export class SpaOperationsService {
       assignedStaffUserId?: string;
     },
   ): Promise<SpaAppointmentCardDto[]> {
+    if (!this.prisma.isDatabaseConnected && this.liveAdapter) {
+      return this.liveAdapter.listSpaAppointments(user, filters.branchId);
+    }
     const staffMode = this.isStaff(user.role);
     const dayRange =
       filters.date && /^\d{4}-\d{2}-\d{2}$/.test(filters.date)

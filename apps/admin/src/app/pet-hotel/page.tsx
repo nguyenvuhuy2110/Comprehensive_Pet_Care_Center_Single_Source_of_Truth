@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { BoardingSessionCardDto, PetSpecies } from '@pawfect/shared';
 import { AdminPortalNav } from '@/components/pawfect/AdminPortalNav';
 import { fetchHotelSessions, postHotelDiaryApi } from '@/lib/vet-admin-client';
+import { getAdminBranchFilter } from '@/lib/live-admin-sync';
 
 const TOTAL_VIP_CAGES = Array.from({ length: 8 }).map((_, i) => `VIP-0${i + 1}`);
 
@@ -21,11 +22,21 @@ export default function PetHotelManagerPage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    void (async () => {
-      const data = await fetchHotelSessions();
-      setSessions(data);
-      setSelectedSession(data[0] || null);
-    })();
+    const loadHotel = () => {
+      void fetchHotelSessions().then((data) => {
+        const bf = getAdminBranchFilter();
+        const scoped = bf ? data.filter((s) => !s.branchName || s.branchName.includes(bf === 'br-q1' ? 'Quận 1' : bf === 'br-td' ? 'Thảo Điền' : 'Quận 7')) : data;
+        setSessions(scoped);
+        setSelectedSession((prev) => scoped.find((s) => s.appointmentId === prev?.appointmentId) || scoped[0] || null);
+      });
+    };
+    loadHotel();
+    window.addEventListener('pawfect:live-update', loadHotel);
+    window.addEventListener('pawfect:branch-filter-changed', loadHotel);
+    return () => {
+      window.removeEventListener('pawfect:live-update', loadHotel);
+      window.removeEventListener('pawfect:branch-filter-changed', loadHotel);
+    };
   }, []);
 
   async function handlePostDiary(e: React.FormEvent) {
